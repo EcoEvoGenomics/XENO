@@ -11,9 +11,6 @@ The Wiki describes XENO in greater detail. There you will also find guides for s
 
 XENO is intended to run on a high-performance computing (HPC) system and is built with [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions are not supported. Note that the XENO launcher pins the Nextflow version for you, so Nextflow fetches version 25.10.2 at launch if it is not already present. Out of the box, XENO also depends on the HPC job manager Slurm and the software container system Apptainer. Users familiar with Nextflow may alternatively reconfigure the nextflow.config file to use another job manager and another Docker-compatible container system, but regrettably we are unable to provide much support for such use cases. Once you have installed Nextflow on an HPC with Slurm and Apptainer, XENO automatically fetches the remaining software requirements. Note that XENO therefore must be run from an environment with internet access.
 
-### Installing Nextflow with Conda
-You can replicate the Conda environment we used to develop XENO from [here](https://github.com/EcoEvoGenomics/XENO/wiki/Technical-Details#nextflow-environment).
-
 ### Installing XENO
 The intended way to "install" XENO is simply to clone this GitHub repository to a suitable location on your HPC environment:
 ```sh
@@ -136,8 +133,7 @@ The file path passed to `trimming_flags` is to a plain .txt file with one fastp 
 #### Launching XENO on a screen terminal
 The most robust way to launch XENO is directly from the terminal. First load the required dependencies: the exact commands depend on your HPC, so consult your HPC documentation to get information about available modules and how to activate Conda. Usually this should look similar to:
 ```sh
-module load conda
-conda activate Nextflow-25.04.6
+module load Nextflow-25.10.2
 bash ./XENO
 ```
 Then navigate to the XENO repository and call:
