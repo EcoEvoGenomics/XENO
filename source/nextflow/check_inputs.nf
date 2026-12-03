@@ -21,7 +21,7 @@ workflow {
         (trim_align && aligner != "gpu" && aligner != "mem" && aligner != "aln") ||
         (trim_align && exclude_flags == null)
         ) {
-            exit(1, "Required options are unset or incorrectly set in options.yaml.")
+            error("Required options are unset or incorrectly set in options.yaml.")
     }
 
     def ref_index = file(ref_genome.toString() + ".fai", checkIfExists: true)
