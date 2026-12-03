@@ -7,7 +7,7 @@ workflow{
     def ref_index = file(params.ref_genome.toString() + ".fai")
     
     // The CRAMs are parsed to variant calling as a sorted list of paths
-    def input_crams = Channel.fromPath("${params.cram_dir}/**.cram").toList()
+    def input_crams = channel.fromPath("${params.cram_dir}/**.cram").toList()
     def cram_list_file = input_crams \
     | flatMap { cram -> cram } \
     | map { cram -> cram.toString() + "\n" } \
