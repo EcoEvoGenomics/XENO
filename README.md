@@ -7,9 +7,9 @@ The Wiki describes XENO in greater detail. There you will also find guides for s
 
 ## Installation
 ### Prerequisites
-*In short: Nextflow 25.04.6, Slurm, Apptainer, Internet access.*
+*In short: Nextflow 25.10.2, Slurm, Apptainer, Internet access.*
 
-XENO is intended to run on a high-performance computing (HPC) system and is built with [Nextflow](https://www.nextflow.io/) version 25.04.6. This *specific* version of Nextflow must be installed to use XENO. Out of the box, XENO also depends on the HPC job manager Slurm and the software container system Apptainer. Users familiar with Nextflow may alternatively reconfigure the nextflow.config file to use another job manager and another Docker-compatible container system, but regrettably we are unable to provide much support for such use cases. Once you have installed Nextflow on an HPC with Slurm and Apptainer, XENO automatically fetches the remaining software requirements. Note that XENO therefore must be run from an environment with internet access.
+XENO is intended to run on a high-performance computing (HPC) system and is built with [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions are not supported. Note that the XENO launcher pins the Nextflow version for you, so Nextflow fetches version 25.10.2 at launch if it is not already present. Out of the box, XENO also depends on the HPC job manager Slurm and the software container system Apptainer. Users familiar with Nextflow may alternatively reconfigure the nextflow.config file to use another job manager and another Docker-compatible container system, but regrettably we are unable to provide much support for such use cases. Once you have installed Nextflow on an HPC with Slurm and Apptainer, XENO automatically fetches the remaining software requirements. Note that XENO therefore must be run from an environment with internet access.
 
 ### Installing Nextflow with Conda
 You can replicate the Conda environment we used to develop XENO from [here](https://github.com/EcoEvoGenomics/XENO/wiki/Technical-Details#nextflow-environment).
@@ -173,7 +173,7 @@ It is not entirely unusual for HPC jobs to stop prematurely - perhaps because yo
 Thank you for using XENO. If you wish to cite XENO, you should first cite the third-party software XENO uses. Below is an exhaustive list: please take care to cite appropriately to your own use-case.
 
 ### Citing third-party software
-- Data flow management: [Nextflow v. 25.04.6](https://doi.org/10.1038/nbt.3820)
+- Data flow management: [Nextflow v. 25.10.2](https://doi.org/10.1038/nbt.3820)
 - Read deduplication and downsampling: [SeqKit v. 2.10.0](https://doi.org/10.1002/imt2.191)
 - Read trimming: [fastp v. 0.24.0](https://doi.org/10.1002/imt2.70078); [FastQC v. 0.12.1](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
 - Alignment ("gpu" option): [Parabricks v. 4.5.0-1](https://doi.org/10.1101/2025.07.23.666378); [SAMtools v. 1.17](https://doi.org/10.1093/gigascience/giab008)
