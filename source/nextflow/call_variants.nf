@@ -166,7 +166,7 @@ process genotype_window {
     path(ploidy_file)
     path(ref_genome)
     path(ref_index)
-    path(windows_dir), stageAs:'./genome_windows/'
+    path(windows_dir, stageAs: './genome_windows/')
     each(window)
 
     output:
@@ -343,7 +343,7 @@ process concatenate_vchks {
     maxRetries 3
 
     input:
-    path(collected_vchks), stageAs: "staged_vchks/*"
+    path(collected_vchks, stageAs: "staged_vchks/*")
     val(collection_name)
 
     output:
@@ -374,7 +374,7 @@ process concatenate_vcfs {
     maxRetries 3
     
     input:
-    path(collected_vcfs), stageAs: "staged_vcfs/*"
+    path(collected_vcfs, stageAs: "staged_vcfs/*")
     path(ref_index)
     val(ref_scaffold_name)
     val(collection_name)
