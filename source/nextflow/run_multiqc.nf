@@ -1,6 +1,6 @@
 workflow {
 
-    run_multiqc(params.results_dir)
+    run_multiqc(params.results_dir, file("${projectDir}/source/config/multiqc.yaml"))
 
 }
 
@@ -15,6 +15,7 @@ process run_multiqc {
 
     input:
     path(results_dir)
+    path(multiqc_config)
 
     output:
     path('multiqc_report.html')
@@ -22,7 +23,7 @@ process run_multiqc {
     script:
     """
     multiqc \
-    --config ${projectDir}/source/config/multiqc.yaml \
+    --config ${multiqc_config} \
     --force \
     ${results_dir}
     mv *multiqc_report.html multiqc_report.html
