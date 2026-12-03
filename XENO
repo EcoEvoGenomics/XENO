@@ -3,6 +3,8 @@
 set -o errexit
 set -o nounset
 
+export NXF_VER="25.10.2"
+
 # Function to handle missing output directories
 mkmissingdir() {
     if [ ! -e $1 ]; then
