@@ -32,6 +32,8 @@ workflow {
     qc_trimmed_reads(trimmed_reads, "trimmed")
 
     // Alignment
+    def per_lane_unfiltered_alignments = null
+    def unfiltered_alignments = null
     if (params.aligner != 'gpu') {
         if (params.aligner == "mem") {
             per_lane_unfiltered_alignments = align_bwa_mem(
@@ -47,15 +49,15 @@ workflow {
                 ref_indices
             )
         }
-        grouped_unfiltered_alignments = per_lane_unfiltered_alignments \
+        def grouped_unfiltered_alignments = per_lane_unfiltered_alignments \
         | flatten \
         | map { file -> 
             def sample_id = file.name.toString().tokenize("_").get(0)
             return tuple(sample_id, file)
         } \
         | groupTuple(by: 0, sort: true, remainder: true)
-        merged_unfiltered_alignments = merge_lanes(grouped_unfiltered_alignments, params.ref_genome, ref_indices)
-        sorted_unfiltered_alignments = sort_alignment(merged_unfiltered_alignments, params.ref_genome, ref_indices)
+        def merged_unfiltered_alignments = merge_lanes(grouped_unfiltered_alignments, params.ref_genome, ref_indices)
+        def sorted_unfiltered_alignments = sort_alignment(merged_unfiltered_alignments, params.ref_genome, ref_indices)
         unfiltered_alignments = mark_duplicates(sorted_unfiltered_alignments, params.ref_genome, ref_indices)
     } else {
         def reads_for_gpu = readgrouped_trimmed_reads.fq2bam_input \

@@ -12,7 +12,7 @@ workflow{
     | flatMap { cram -> cram } \
     | map { cram -> cram.toString() + "\n" } \
     | collectFile()
-    sorted_cram_list_file = sort_cramlist(cram_list_file)
+    def sorted_cram_list_file = sort_cramlist(cram_list_file)
 
     // The number of CRAMs determines size / number of genotyping windows
     def genotyping_window_base_size = 10000000

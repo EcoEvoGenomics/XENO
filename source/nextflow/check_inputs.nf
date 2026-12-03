@@ -1,15 +1,15 @@
 workflow {
 
-    samples = params.samples ?: null
-    trim_align = params.trim_align ?: false
-    ref_genome = params.ref_genome ?: null
-    ref_scaffold_name = params.ref_scaffold_name ?: null
-    ref_ploidy_file = params.ref_ploidy_file ?: null
-    downsample = params.downsample ?: false
-    read_target = params.read_target ?: null
-    trimming_flags = params.trimming_flags ?: null
-    aligner = params.aligner ?: null
-    exclude_flags = params.exclude_flags ?: null
+    def samples = params.samples ?: null
+    def trim_align = params.trim_align ?: false
+    def ref_genome = params.ref_genome ?: null
+    def ref_scaffold_name = params.ref_scaffold_name ?: null
+    def ref_ploidy_file = params.ref_ploidy_file ?: null
+    def downsample = params.downsample ?: false
+    def read_target = params.read_target ?: null
+    def trimming_flags = params.trimming_flags ?: null
+    def aligner = params.aligner ?: null
+    def exclude_flags = params.exclude_flags ?: null
 
     if (
         samples == null ||
