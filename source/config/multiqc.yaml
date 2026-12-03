@@ -142,7 +142,7 @@ picard_config:
   s_name_filenames: true
 
 software_versions:
-  "Read deduplication and downsampling":
+  "Read downsampling":
     seqkit: "2.10.0"
   "Read trimming":
     fastqc: "0.12.1"
