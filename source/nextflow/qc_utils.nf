@@ -30,31 +30,6 @@ process qc_reads {
 
 }
 
-process deduplicate_reads {
-
-    container "quay.io/biocontainers/seqkit:2.10.0--h9ee0642_0"
-    cpus 2
-    memory { 256.MB * Math.ceil((R1.size() + R2.size()) / 1024 ** 3) * task.attempt }
-    time { 3.m * Math.ceil((R1.size() + R2.size()) / 1024 ** 3) * task.attempt }
-    
-    errorStrategy "retry"
-    maxRetries 3
-
-    input:
-    tuple val(ID), val(LANE), path(R1), path(R2)
-
-    output:
-    tuple val(ID), val(LANE), path("${R1.simpleName}.fastq.gz"), path("${R2.simpleName}.fastq.gz")
-
-    script:
-    """
-    seqkit rmdup -j ${task.cpus} --by-name -o ${R1.simpleName}_deduplicated.fastq.gz ${R1}
-    seqkit rmdup -j ${task.cpus} --by-name -o ${R2.simpleName}_deduplicated.fastq.gz ${R2}
-    mv ${R1.simpleName}_deduplicated.fastq.gz ${R1.simpleName}.fastq.gz
-    mv ${R2.simpleName}_deduplicated.fastq.gz ${R2.simpleName}.fastq.gz
-    """
-}
-
 process downsample_reads {
     
     container "quay.io/biocontainers/seqkit:2.10.0--h9ee0642_0"

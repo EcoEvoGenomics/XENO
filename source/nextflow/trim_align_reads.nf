@@ -1,4 +1,4 @@
-include { downsample_reads; deduplicate_reads } from "./qc_utils.nf"
+include { downsample_reads } from "./qc_utils.nf"
 include { qc_reads as qc_raw_reads } from "./qc_utils.nf"
 include { qc_reads as qc_trimmed_reads } from "./qc_utils.nf"
 include { qc_alignment as qc_unfiltered_alignment } from "./qc_utils.nf"
@@ -18,9 +18,6 @@ workflow {
     
     // Read preprocessing
     def input_reads = samples.input_reads
-    if (params.deduplicate) {
-        input_reads = deduplicate_reads(input_reads)
-    }
     if (params.downsample) {
         input_reads = downsample_reads(input_reads)
     }
