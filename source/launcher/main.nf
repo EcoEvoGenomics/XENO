@@ -1,3 +1,4 @@
+include { asList } from "./library/coerce.nf"
 include { PARSE_SAMPLES } from "./workflow/PARSE_SAMPLES.nf"
 include { PARSE_REFERENCE_GENOME } from "./workflow/PARSE_REFERENCE_GENOME.nf"
 include { TRIM } from "../modules/trim/main.nf"
@@ -39,7 +40,7 @@ workflow {
             genome.indices,
             genome.scaffold_names,
             params.aligner,
-            params.exclude_flags
+            asList(params.exclude_flags)
         )
         qc_files = qc_files.mix(aligned.qc_files)
     }

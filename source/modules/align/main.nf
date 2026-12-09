@@ -21,8 +21,13 @@ workflow ALIGN {
     if (!permitted_aligners.contains(aligner)) {
         error("Option 'aligner' must be one of ${permitted_aligners.join(', ')}, but is '${aligner}'.")
     }
-    if (exclude_flags == null) {
-        error("Option 'exclude_flags' is unset in the options file.")
+
+    def numeric_flags = exclude_flags.findAll { flag -> flag.toString().isInteger() }
+    if (numeric_flags && numeric_flags.size() != exclude_flags.size()) {
+        error("Option 'exclude_flags' must hold either flag names or one numeric value, not both: ${exclude_flags.join(', ')}.")
+    }
+    if (numeric_flags.size() > 1) {
+        error("Option 'exclude_flags' takes one numeric value at most, but has ${numeric_flags.size()}: ${exclude_flags.join(', ')}.")
     }
 
     unfiltered_alignments = RUN_READ_ALIGNMENT(reads, fasta, indices, aligner)

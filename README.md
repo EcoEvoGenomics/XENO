@@ -126,7 +126,7 @@ The available options are listed below.
 | `trimming_flags` | Path to a file with fastp read trimming flags, e.g. `/user/path/trim.txt`. | Yes |
 | `ref_scaffold_prefixes` | List of [prefixes](#required-reference-files) marking unattached scaffolds, e.g. `[ NW ]`. Scaffolds are genotyped in groups; every other contig is genotyped as a chromosome. Omitted, every contig is a chromosome. | No |
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. Defaults to `gpu`. | No |
-| `exclude_flags` | Exclude reads with this/these flag(s) from alignments, e.g. `DUP,UNMAP`. See the options [here](https://www.htslib.org/doc/samtools-flags.html). Defaults to `0x400`. | No |
+| `exclude_flags` | List of read [flags](https://www.htslib.org/doc/samtools-flags.html) to exclude from alignments, e.g. `[ DUP ]` or `[ DUP, UNMAP ]`. A single numeric value, e.g. `[ 1024 ]`, may be given instead of names. Omitted, no reads are excluded: `[ DUP ]` is recommended. | No |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 

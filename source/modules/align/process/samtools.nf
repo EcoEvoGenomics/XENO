@@ -45,8 +45,9 @@ process SAMTOOLS_FILTER_ALIGNMENT {
     tuple val(ID), path("${ID}.cram"), path("${ID}.cram.crai")
 
     script:
+    def excluded = exclude_flags ? "--excl-flags ${exclude_flags.join(',')}" : ""
     """
-    samtools view -@ ${task.cpus} --reference ${ref_genome} --cram --excl-flags ${exclude_flags} ${cram} > ${ID}.cram
+    samtools view -@ ${task.cpus} --reference ${ref_genome} ${excluded} --cram ${cram} > ${ID}.cram
     samtools index -@ ${task.cpus} ${ID}.cram
     """
 }
