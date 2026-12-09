@@ -1,16 +1,18 @@
 # Absolute path to input CSV
 samples:
 
-# Steps
-trim_align: true
-call_variants: true
+# Stages. Each stage depends on the previous step(s)
+trim: true
+align: true
+call: true
+report: true
 
 # Reference genome
 ref_genome: 
 ref_ploidy_file: 
 ref_scaffold_name: 
 
-# Options for read pre-processing and alignment
+# Options for read trimming and alignment
 trimming_flags: 
 aligner: gpu
 exclude_flags: 0x400

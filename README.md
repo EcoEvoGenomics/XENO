@@ -1,7 +1,7 @@
 # XENO: Expedient Genotyping for Nonmodel Organisms
 
 ## What is XENO?
-XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. With XENO, you can (1) trim reads and align them to a reference genome and (2) call variants against that same reference. These two stages of XENO may be performed separately in stepwise order or end-to-end. XENO outputs trimmed read files, alignments, and variant call files plus quality control statistics. The outputs are designed to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
+XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO runs in four stages: `trim` trims raw reads, `align` aligns them to a reference genome, `call` calls variants against that same reference, and `report` collects quality control statistics into a single report. The stages run end-to-end in one invocation, and later stages can be switched off. XENO outputs trimmed read files, alignments, and variant call files plus quality control statistics. The outputs are designed to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
 
 The Wiki describes XENO in greater detail. There you will also find guides for some specific use-cases or users.
 
@@ -9,7 +9,7 @@ The Wiki describes XENO in greater detail. There you will also find guides for s
 ### Prerequisites
 *In short: Nextflow 25.10.2, Slurm, Apptainer, Internet access.*
 
-XENO is intended to run on a high-performance computing (HPC) system and is built with [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions are not supported. Note that the XENO launcher pins the Nextflow version for you, so Nextflow fetches version 25.10.2 at launch if it is not already present. Out of the box, XENO also depends on the HPC job manager Slurm and the software container system Apptainer. Users familiar with Nextflow may alternatively reconfigure the nextflow.config file to use another job manager and another Docker-compatible container system, but regrettably we are unable to provide much support for such use cases. Once you have installed Nextflow on an HPC with Slurm and Apptainer, XENO automatically fetches the remaining software requirements. Note that XENO therefore must be run from an environment with internet access.
+XENO is intended to run on a high-performance computing (HPC) system and is built with [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions are not supported. Note that the XENO launcher pins the Nextflow version for you, so Nextflow fetches version 25.10.2 at launch if it is not already present. Out of the box, XENO also depends on the HPC job manager Slurm and the software container system Apptainer. Users familiar with Nextflow may alternatively write a [site configuration](#site-configuration) for another job manager and another Docker-compatible container system, but regrettably we are unable to provide much support for such use cases. Once you have installed Nextflow on an HPC with Slurm and Apptainer, XENO automatically fetches the remaining software requirements. Note that XENO therefore must be run from an environment with internet access.
 
 ### Installing XENO
 The intended way to "install" XENO is simply to clone this GitHub repository to a suitable location on your HPC environment:
@@ -77,24 +77,37 @@ These inputs must be in the above order from left to right. For example:
 **Do not include headers** and ensure that the file corresponds to regular CSV conventions: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the CSV in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
 
 ### How to launch XENO
-#### Configuring Nextflow
-Before launching XENO, you must configure the file `nextflow.config` so Nextflow interfaces correctly with the HPC system you use. For instance, you should configure Nextflow to use the correct job queue names for jobs which require access to GPUs or large amounts of memory:
-```yaml
+#### The XENO launcher
+A XENO invocation requires exactly two ordered arguments:
+```sh
+./XENO <options.yaml> <site.config>
+```
+- `<options.yaml>` is a `.yaml` file with the XENO [options](#setting-xeno-options).
+- `<site.config>` is a [site configuration](#site-configuration).
+
+Both are mandatory and neither has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the bundled site configurations.
+
+#### Site configuration
+The site config tells Nextflow where and how to run tasks. A template for the NRIS Saga HPC is provided in `configs/saga.config`. Copy it and adapt it to your own system, or write a config from scratch. The config sets the executor, the container engine, and the job queues for the process labels that need a specific one:
+```groovy
 process {
 
-  withLabel: "require_gpu" {
+  withLabel: "PARABRICKS" {
     clusterOptions = "--account=your_account --gpus=1"
     queue = "a100"
-    cpus = 8
   }
 
-  withLabel: "high_mem_per_cpu" {
+  withLabel: "GATK" {
+    queue = "bigmem"
+  }
+
+  withLabel: "GATK_SAMTOOLS" {
     queue = "bigmem"
   }
 
 }
 ```
-Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. This is *especially* salient for the `high_mem_per_cpu` label. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. After configuring Nextflow appropriately, you may optionally modify settings such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
+Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. This is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
 XENO has user-configurable options. These options are read from `options.yaml`, which you must configure before launching XENO. The available options are:
@@ -102,8 +115,10 @@ XENO has user-configurable options. These options are read from `options.yaml`, 
 | Option | Description | Example | Default |
 |--------|-------------|---------|---------|
 | `samples` | Path to sample CSV file. | `/user/path/samples.csv` | |
-| `trim_align` | Run trimming and alignment stage? | `true` | `true` |
-| `call_variants` | Run variant calling stage? | `true` | `true` |
+| `trim` | Run read trimming stage? | `true` | `true` |
+| `align` | Run alignment stage? Requires `trim`. | `true` | `true` |
+| `call` | Run variant calling stage? Requires `align`. | `true` | `true` |
+| `report` | Run quality control report stage? Requires at least one other stage. | `true` | `true` |
 | `ref_genome` | Path to [reference genome](#required-reference-files). | `/user/path/ref/reference_genome.fa` | |
 | `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in reference genome. | `NW_` | |
 | `ref_ploidy_file` | Path to [ploidy file](#required-reference-files). | `/user/path/ref/reference.ploidy` | |
@@ -111,6 +126,8 @@ XENO has user-configurable options. These options are read from `options.yaml`, 
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it.  | `mem` | `gpu` |
 | `exclude_flags` | Exclude reads with this/these flag(s) from alignments. See options [here](https://www.htslib.org/doc/samtools-flags.html). | `DUP,UNMAP` | `0x400` |
 | `concatenate_raw_vcf` | If `false`, only output variants in per-chromosome files. If `true`, also create whole-genome VCF of raw variants. | `true` | `false` |
+
+Each stage hands its results to the next in memory, so a stage cannot read the published output of a previous run: `align` requires `trim`, `call` requires `align`, and `report` requires at least one of the three. XENO stops with an error if the enabled stages do not satisfy this. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by adding stages to subsequent runs.
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 
@@ -127,15 +144,28 @@ The file path passed to `trimming_flags` is to a plain .txt file with one fastp 
 --cut_tail
 ```
 
+#### XENO outputs
+Results are published to `output/` in the XENO repository:
+
+| Path | Contents |
+|------|----------|
+| `output/trim/<SAMPLE>/<LANE>/` | Trimmed read files. |
+| `output/trim/<SAMPLE>/<LANE>/qc-metrics/` | FastQC reports for raw and trimmed reads. |
+| `output/align/<SAMPLE>/` | Filtered alignment (`.cram`) and its index. |
+| `output/align/<SAMPLE>/qc-metrics/` | Alignment statistics and duplicate metrics. |
+| `output/call/chroms/<CONTIG>/` | Per-contig variant calls (`.vcf.gz`) and their indices. |
+| `output/call/` | Variant statistics, and the whole-genome VCF if `concatenate_raw_vcf` is `true`. |
+| `output/report/` | MultiQC quality control report. |
+| `output/run.html` | Nextflow execution report for the run. |
+
 #### Launching XENO on a screen terminal
 The most robust way to launch XENO is directly from the terminal. First load the required dependencies: the exact commands depend on your HPC, so consult your HPC documentation to get information about available modules and how to activate Conda. Usually this should look similar to:
 ```sh
 module load Nextflow-25.10.2
-bash ./XENO
 ```
 Then navigate to the XENO repository and call:
 ```sh
-bash ./XENO
+./XENO options.yaml configs/saga.config
 ```
 However, XENO should not usually be launched from a regular terminal window, because processes in a regular terminal window are interrupted when you exit. We recommend you use a screen terminal. If you are unfamiliar, the following is a brief introduction. Screen terminals, unlike regular terminal sessions, persist indefinitely in the background after you open them. You open a screen terminal with:
 ```sh

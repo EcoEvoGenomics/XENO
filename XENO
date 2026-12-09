@@ -5,70 +5,44 @@ set -o nounset
 
 export NXF_VER="25.10.2"
 
-# Function to handle missing output directories
-mkmissingdir() {
-    if [ ! -e $1 ]; then
-        mkdir -p $1
-    fi
+this=$(readlink -f "$0")
+repo=$(dirname "$this")
+configs="${repo}/configs"
+
+usage() {
+    echo "Usage: ./XENO <options.yaml> <site.config>" >&2
+    echo "Bundled site configs are ..." >&2
+    for config in "${configs}"/*.config; do
+        echo ":: configs/$(basename "${config}")" >&2
+    done
 }
 
-# Function to check previous step is done
-chkprevious() {
-    if [ ! -e $2 ]; then
-        echo "Error. ${1} expected output from previous step to exist in directory ${2}."
-        exit
+if [ "$#" -ne 2 ]; then
+    echo "Error: expected 2 arguments, got $#." >&2
+    usage
+    exit 1
+fi
+
+for file in "$1" "$2"; do
+    if [ ! -f "${file}" ]; then
+        echo "Error: '${file}' does not exist." >&2
+        usage
+        exit 1
     fi
-}
+done
 
-thisLauncherPath=$(readlink -f "$0")
-repoPath=$(dirname "$thisLauncherPath")
-cd $repoPath
+# resolved before the cd so relative paths are read from the user's directory
+options=$(readlink -f "$1")
+config=$(readlink -f "$2")
 
-doTrimAlign=false
-if grep -q "trim_align: true" ./options.yaml; then
-    doTrimAlign=true
-fi
+cd "${repo}"
+mkdir -p "output"
+echo "Options: ${options}"
+echo "Config:  ${config}"
+echo ""
 
-doCallVariants=false
-if grep -q "call_variants: true" ./options.yaml; then
-    doCallVariants=true
-fi
-
-publishDir=${repoPath}/output
-alignmentsDir=${publishDir}/alignments
-variantsDir=${publishDir}/variants
-mkmissingdir $publishDir
-
-nextflow -log ./.nextflow/nextflow.log \
-    run ./source/nextflow/check_inputs.nf \
-    -resume \
-    -params-file ./options.yaml
-
-if [ "$doTrimAlign" = true ]; then
-    mkmissingdir $alignmentsDir
-    nextflow -log ./.nextflow/nextflow.log \
-        run ./source/nextflow/trim_align_reads.nf \
-        -with-report $alignmentsDir/workflow_report.html \
-        -resume \
-        -params-file ./options.yaml \
-        --publish_dir $alignmentsDir
-fi
-
-if [ "$doCallVariants" = true ]; then
-    chkprevious "Step: call_variants" $alignmentsDir
-    mkmissingdir $variantsDir
-    nextflow -log ./.nextflow/nextflow.log \
-        run ./source/nextflow/call_variants.nf \
-        -with-report $variantsDir/workflow_report.html \
-        -resume \
-        -params-file ./options.yaml \
-        --cram_dir $alignmentsDir \
-        --publish_dir $variantsDir
-fi
-
-if [ "$doTrimAlign" = true ] || [ "$doCallVariants" = true ]; then
-    nextflow -log ./.nextflow/nextflow.log \
-        run ./source/nextflow/run_multiqc.nf \
-        --results_dir $publishDir \
-        --publish_dir $publishDir
-fi
+nextflow -log ".nextflow/nextflow.log" run "${repo}/source/launcher/main.nf" \
+    -config "${config}" \
+    -params-file "${options}" \
+    -with-report "output/run.html" \
+    -resume

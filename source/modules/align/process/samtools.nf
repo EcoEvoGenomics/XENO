@@ -1,0 +1,82 @@
+process SAMTOOLS_MERGE_LANES {
+
+    label "SAMTOOLS"
+
+    cpus 1
+    memory { 4.GB * task.attempt }
+    time { 4.h * task.attempt }
+
+    errorStrategy "retry"
+    maxRetries 3
+
+    input:
+    tuple val(ID), path(crams, stageAs: "crams/*")
+    path(ref_genome)
+    path(ref_and_bwa_indices, stageAs: "./*")
+
+    output:
+    tuple val(ID), path("${ID}.cram")
+
+    script:
+    def cramlist = crams instanceof List ? crams.join(" ") : crams
+    """
+    samtools merge -@ ${task.cpus} -rf ${ID}.cram ${cramlist}
+    """
+}
+
+process SAMTOOLS_FILTER_ALIGNMENT {
+
+    label "SAMTOOLS"
+
+    cpus 1
+    memory { 1.MB * Math.max(2048, 128 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+    time { 1.m * Math.max(240, 6 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+
+    errorStrategy "retry"
+    maxRetries 3
+
+    input:
+    tuple val(ID), path(cram), path(index)
+    path(ref_genome)
+    path(ref_index)
+    val(exclude_flags)
+
+    output:
+    tuple val(ID), path("${ID}.cram"), path("${ID}.cram.crai")
+
+    script:
+    """
+    samtools view -@ ${task.cpus} --reference ${ref_genome} --cram --excl-flags ${exclude_flags} ${cram} > ${ID}.cram
+    samtools index -@ ${task.cpus} ${ID}.cram
+    """
+}
+
+process SAMTOOLS_QC_ALIGNMENT {
+
+    // The report module matches output filenames, so they are not free to change
+
+    label "SAMTOOLS"
+
+    cpus 1
+    memory { 1.MB * Math.max(2048, 128 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+    time { 1.m * Math.max(240, 6 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+
+    errorStrategy "retry"
+    maxRetries 3
+
+    input:
+    tuple val(ID), path(cram), path(index)
+    path(ref_genome)
+    path(ref_index)
+    val(ref_scaffold_name)
+    val(processing_stage)
+
+    output:
+    tuple val(ID), path("${ID}_${processing_stage}.{tsv,flagstat}")
+
+    script:
+    """
+    samtools coverage --reference ${ref_genome} ${cram} | grep -v ${ref_scaffold_name} > ${ID}_${processing_stage}.tsv
+    samtools flagstat ${cram} > ${ID}_${processing_stage}.flagstat
+    """
+}
