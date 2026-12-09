@@ -55,7 +55,7 @@ workflow {
         )
         qc_files = qc_files.mix(called.qc_files)
     }
-    def reported = REPORT(qc_files)
+    def reported = REPORT(qc_files, samples.lanes)
 
     publish:
     trim_reads = run_trim ? trimmed.reads : channel.empty()

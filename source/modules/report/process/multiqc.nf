@@ -9,13 +9,14 @@ process MULTIQC {
     input:
     path(qc_files, stageAs: "qc/*")
     path(multiqc_config)
+    path(lane_config)
 
     output:
     path("multiqc_report.html")
 
     script:
     """
-    multiqc --config ${multiqc_config} --force qc/
+    multiqc --config ${multiqc_config} --config ${lane_config} --force qc/
     mv *multiqc_report.html multiqc_report.html
     """
 }
