@@ -39,7 +39,7 @@ workflow {
             genome.fai,
             genome.indices,
             genome.scaffold_names,
-            params.aligner,
+            samples.aligners,
             asList(params.exclude_flags)
         )
         qc_files = qc_files.mix(aligned.qc_files)

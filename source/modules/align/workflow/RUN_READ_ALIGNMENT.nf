@@ -20,37 +20,45 @@ def groupLanesBySample(lanewise_files) {
 
 workflow RUN_READ_ALIGNMENT {
 
-    // Only the chosen aligner runs; choice is validated at workflow call site
+    // Read groups are appended once per lane, and the emit the chosen aligner does not consume is filtered away
 
     take:
     reads
     fasta
     indices
-    aligner
+    aligners
 
     main:
     readgrouped_reads = APPEND_READGROUPS(reads)
 
-    def aligned = null
-    if (aligner == "gpu") {
-        collated_reads = PARABRICKS_COLLATE_READS(groupLanesBySample(readgrouped_reads.parabricks))
-        aligned = PARABRICKS_FQ2BAM(collated_reads, fasta, indices)
-    }
-    else {
-        def lanewise_alignments = null
-        if (aligner == "mem") {
-            lanewise_alignments = BWA_MEM(readgrouped_reads.bwa, fasta, indices)
+    // The map of aligners is a value channel, so combine() tags every lane with the aligner of its sample
+    lanewise_reads = readgrouped_reads.bwa
+        .combine(aligners)
+        .map { id, lane, r1, r2, readgroup, sample_aligners -> tuple(sample_aligners[id], id, lane, r1, r2, readgroup) }
+        .branch { record ->
+            mem: record[0] == "mem"
+            aln: record[0] == "aln"
+            gpu: record[0] == "gpu"
         }
-        else {
-            lanewise_alignments = BWA_ALN(readgrouped_reads.bwa, fasta, indices)
-        }
-        merged_alignments = SAMTOOLS_MERGE_LANES(groupLanesBySample(lanewise_alignments), fasta, indices)
-        sorted_alignments = GATK_SORT_SAM(merged_alignments, fasta, indices)
-        aligned = GATK_MARK_DUPLICATES(sorted_alignments, fasta, indices)
-    }
+
+    // Parabricks reads carry no sample ID until they are grouped, so the aligner is matched after grouping
+    gpu_reads = groupLanesBySample(readgrouped_reads.parabricks)
+        .combine(aligners)
+        .filter { id, _grouped_reads, sample_aligners -> sample_aligners[id] == "gpu" }
+        .map { id, grouped_reads, _sample_aligners -> tuple(id, grouped_reads) }
+
+    collated_reads = PARABRICKS_COLLATE_READS(gpu_reads)
+    gpu_aligned = PARABRICKS_FQ2BAM(collated_reads, fasta, indices)
+
+    mem_alignments = BWA_MEM(lanewise_reads.mem.map { record -> record[1..-1] }, fasta, indices)
+    aln_alignments = BWA_ALN(lanewise_reads.aln.map { record -> record[1..-1] }, fasta, indices)
+
+    merged_alignments = SAMTOOLS_MERGE_LANES(groupLanesBySample(mem_alignments.mix(aln_alignments)), fasta, indices)
+    sorted_alignments = GATK_SORT_SAM(merged_alignments, fasta, indices)
+    cpu_aligned = GATK_MARK_DUPLICATES(sorted_alignments, fasta, indices)
 
     emit:
-    cram = aligned.cram
-    qc = aligned.qc
+    cram = gpu_aligned.cram.mix(cpu_aligned.cram)
+    qc = gpu_aligned.qc.mix(cpu_aligned.qc)
 
 }
