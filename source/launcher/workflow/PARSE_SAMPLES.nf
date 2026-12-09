@@ -1,58 +1,101 @@
 include { alphanumericIssue } from "../library/filekeys.nf"
+include { alignerIssue } from "../library/aligners.nf"
 
 workflow PARSE_SAMPLES {
 
-    // CSV emit is a value channel instead of a queue, so it is not depleted by the first instance of a downstream process
-    // Validation here fails a malformed sample sheet before downstream tasks: readLines() is eager
-    // Lane codes are not given in the sample sheet: each sample's rows take L001, L002, ... in the order they appear
+    // CSV and aligner emits are value channels instead of queues, so they are not depleted by the first instance of a downstream process
+    // Validation here fails a malformed designations or reads file before downstream tasks: readLines() is eager
 
     take:
-    samples_path
+    reads_path
+    designations_path
 
     main:
-    if (samples_path == null) { error("Option 'samples' is unset in the options file.") }
-    def samples_csv = file("${samples_path}", checkIfExists: true)
+    if (reads_path == null) { error("Option 'reads' is unset in the options file.") }
+    if (designations_path == null) { error("Option 'designations' is unset in the options file.") }
+    def reads_csv = file("${reads_path}", checkIfExists: true)
+    def designations_csv = file("${designations_path}", checkIfExists: true)
+
+    def sample_aligners = [:]
+
+    designations_csv.readLines()
+        .findAll { line -> line.trim() }
+        .each { line ->
+            def cols = line.tokenize(",")
+
+            if (cols.size() != 3) {
+                error("Designations file ${designations_csv.name} has a row with ${cols.size()} column(s), but three are required: ID, SEX, ALIGNER.")
+            }
+
+            def sample = cols[0]
+            def id_issue = alphanumericIssue(sample, "sample", "Designations file ${designations_csv.name}")
+            if (id_issue) { error(id_issue) }
+
+            if (sample_aligners.containsKey(sample)) {
+                error("Designations file ${designations_csv.name} gives sample '${sample}' more than once, but every sample must have exactly one row.")
+            }
+
+            if (!cols[1]?.trim()) {
+                error("Designations file ${designations_csv.name} gives no sex for sample '${sample}', but the sex codes of the ploidy file are required.")
+            }
+
+            def aligner_issue = alignerIssue(cols[2], "Designations file ${designations_csv.name}, in the row for sample '${sample}',")
+            if (aligner_issue) { error(aligner_issue) }
+
+            sample_aligners[sample] = cols[2]
+        }
 
     def rows = []
     def lane_counts = [:]
     def seen_r1 = [:]
 
-    samples_csv.readLines()
+    reads_csv.readLines()
         .findAll { line -> line.trim() }
         .each { line ->
             def cols = line.tokenize(",")
 
-            if (cols.size() != 4) {
-                error("Sample file ${samples_csv.name} has a row with ${cols.size()} column(s), but four are required: ID, SEX, R1, R2.")
+            if (cols.size() != 3) {
+                error("Reads file ${reads_csv.name} has a row with ${cols.size()} column(s), but three are required: ID, R1, R2.")
             }
 
             def sample = cols[0]
-            def issue = alphanumericIssue(sample, "sample", "Sample file ${samples_csv.name}")
-            if (issue) { error(issue) }
+            if (!sample_aligners.containsKey(sample)) {
+                error("Reads file ${reads_csv.name} gives sample '${sample}', which has no row in designations file ${designations_csv.name}.")
+            }
 
-            def r1 = file(cols[2], checkIfExists: true)
-            def r2 = file(cols[3], checkIfExists: true)
+            def r1 = file(cols[1], checkIfExists: true)
+            def r2 = file(cols[2], checkIfExists: true)
 
             // Map .put returns the previous value, which is null until the same R1 file appears
             def previous_sample = seen_r1.put(r1.toString(), sample)
             if (previous_sample != null) {
-                error("Sample file ${samples_csv.name} gives R1 file '${r1}' more than once: first for sample '${previous_sample}', then for sample '${sample}'.")
+                error("Reads file ${reads_csv.name} gives R1 file '${r1}' more than once: first for sample '${previous_sample}', then for sample '${sample}'.")
             }
 
             def lane_number = (lane_counts[sample] ?: 0) + 1
             if (lane_number > 999) {
-                error("Sample file ${samples_csv.name} gives sample '${sample}' more than 999 rows, which the lane code format cannot number.")
+                error("Reads file ${reads_csv.name} gives sample '${sample}' more than 999 rows, which the lane code format cannot number.")
             }
             lane_counts[sample] = lane_number
 
             rows.add([sample, String.format("L%03d", lane_number), r1, r2])
         }
 
+    if (rows.isEmpty()) {
+        error("Reads file ${reads_csv.name} has no rows, so there are no reads to process.")
+    }
+
+    def samples_without_reads = sample_aligners.keySet().findAll { sample -> !lane_counts.containsKey(sample) }
+    if (samples_without_reads) {
+        error("Designations file ${designations_csv.name} gives sample(s) with no row in reads file ${reads_csv.name}: ${samples_without_reads.join(', ')}.")
+    }
+
     def lane_codes = rows.collect { row -> row[1] }.unique().sort()
 
     emit:
     reads = channel.fromList(rows)
     lanes = channel.value(lane_codes)
-    csv = channel.value(samples_csv)
+    csv = channel.value(designations_csv)
+    aligners = channel.value(sample_aligners)
 
 }

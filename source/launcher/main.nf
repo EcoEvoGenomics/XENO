@@ -20,7 +20,7 @@ workflow {
     def run_align = run_call || stage == "align"
     def run_trim = run_align || stage == "trim"
 
-    samples = PARSE_SAMPLES(params.samples)
+    samples = PARSE_SAMPLES(params.reads, params.designations)
     genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_prefixes)
 
     def trimmed = null
