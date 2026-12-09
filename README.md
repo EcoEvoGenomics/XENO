@@ -29,7 +29,7 @@ git clone -b dev https://github.com/EcoEvoGenomics/XENO
 
 1. Ensure XENO has direct read-access to your (`fastq.gz`) sequencing files. If they are stored externally, you must usually download them.
 2. Ensure XENO has direct read-access to your reference genome files and that the reference files are correctly formatted (see [here](#required-reference-files)).
-3. Prepare an input file with sample information in comma-separated (`.csv`) format (see [here](#how-to-correctly-format-your-input-csv-file)).
+3. Prepare two input files in comma-separated (`.csv`) format: a reads file listing read files per sample (see [here](#how-to-correctly-format-your-reads-file)) and a designations file giving the sex and the aligner of each sample (see [here](#how-to-correctly-format-your-designations-file)).
 4. Write a site configuration and an options file and finally launch XENO (see [here](#how-to-launch-xeno)).
 
 ### Required reference files
@@ -39,7 +39,7 @@ XENO requires three mandatory pieces of reference information. They are:
 - Optionally, a list of prefixes distinguishing scaffolds from chromosomes. Many reference genomes distinguish loosely assembled scaffolds from full chromosomes (e.g. `chr1`, `chr2`, ...) by prefixing their names with different strings. For instance, NCBI reference genomes may prefix chromosomes with "NC" and scaffolds with "NW". Providing the prefixes characteristic of scaffolds (e.g. `[ NW ]`) enables more efficient distribution of genotyping windows, because scaffolds are then genotyped in groups rather than one by one. Omit the option if your reference genome has no unattached scaffolds, and every contig is treated as a chromosome.
 - A ploidy file. This file is required to call sex chromosomes, haploid chromosomes, mtDNA, or other non-diploid chromosomes correctly.
 
-Read about ploidy files in the BCFtools documentation: [--ploidy-file](https://samtools.github.io/bcftools/bcftools.html#ploidy). For quick reference, the ploidy file must specify the following information: contig name, start position, end position, sex code, and ploidy. An asterisk (`*`) is a wildcard matching any contig, position, or sex code. The sex codes must correspond to those used in your [input CSV file](#how-to-correctly-format-your-input-csv-file). To treat every contig in every sample as diploid:
+Read about ploidy files in the BCFtools documentation: [--ploidy-file](https://samtools.github.io/bcftools/bcftools.html#ploidy). For quick reference, the ploidy file must specify the following information: contig name, start position, end position, sex code, and ploidy. An asterisk (`*`) is a wildcard matching any contig, position, or sex code. The sex codes must correspond to those used in your [designations file](#how-to-correctly-format-your-designations-file). To treat every contig in every sample as diploid:
 ```
 * * * F 2
 * * * M 2
@@ -57,25 +57,46 @@ mtDNA 1 100000000 M 1
 ```
 The end positions here are arbitrary. They must be at least as large as the length of the contig, and the contig names must match those in your reference genome exactly.
 
-### How to correctly format your input CSV file
-For each sample you wish to genotype, XENO requires four inputs. You must provide the inputs in a comma-separated file (`.csv`) with one row per pair of forward and reverse read files and four columns:
+### How to correctly format your input CSV files
+XENO takes two comma-separated input files: a reads file that lists the read files of every sample, and a designations file that gives the sex and the aligner of every sample. Every sample listed in one file must appear in the other. **Do not include headers** in either file, and ensure that both files are formatted appropriately: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the files in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
+
+#### Correctly format your reads file
+The reads file has one row per pair of forward and reverse read files and three columns:
 
 1. Sample ID. A single text string of *only* alphanumeric characters, e.g. "SAMPLE1" but not "SAMPLE_1" or "SAMPLE.1".
-2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)).
-3. Absolute path to the forward read file (R1).
-4. Absolute path to the reverse read file (R2).
+2. Absolute path to the forward read file (R1).
+3. Absolute path to the reverse read file (R2).
 
-These inputs must be in the above order from left to right. Give a sample one row per set of read files, repeating its ID and sex on each row. For example:
+These inputs must be in the above order from left to right. Give a sample one row per set of read files, repeating its ID on each row. For example:
 
-| Sample ID | Sex | Path to R1 FASTQ.GZ file | Path to R2 FASTQ.GZ file |
-|------------------|---|-------------------------|-------------------------|
-| PDOM2024IND0001M | M | /path/to/1M_L001_R1.fastq.gz | /path/to/1M_L001_R2.fastq.gz |
-| PDOM2024IND0001M | M | /path/to/1M_L002_R1.fastq.gz | /path/to/1M_L002_R2.fastq.gz |
-| PDOM2024IND0002F | F | /path/to/2F_R1.fastq.gz | /path/to/2F_R2.fastq.gz |
+| Sample ID | Path to R1 FASTQ.GZ file | Path to R2 FASTQ.GZ file |
+|------------------|-------------------------|-------------------------|
+| PDOM2024IND0001M | /path/to/1M_L001_R1.fastq.gz | /path/to/1M_L001_R2.fastq.gz |
+| PDOM2024IND0001M | /path/to/1M_L002_R1.fastq.gz | /path/to/1M_L002_R2.fastq.gz |
+| PDOM2024IND0002F | /path/to/2F_R1.fastq.gz | /path/to/2F_R2.fastq.gz |
 
 For samples with multiple rows of read files, XENO assigns lane codes in the order the rows appear: `L001`, `L002`, etc. The lane codes appear in output paths and in the QC report, so **order the rows manually if the lane codes matter**. Note that reordering a sample's rows between runs renames intermediate read files, in which case tasks cached from earlier runs are not reused. Also note that each R1 file may appear only once (to prevent accidental duplication).
 
-**Do not include headers** and ensure that the file corresponds to regular CSV conventions: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the CSV in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
+#### Correctly format your designations file
+The designations file has exactly one row per sample and three columns:
+
+1. Sample ID. The ID must match the ID used for that sample in the reads file.
+2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)).
+3. Aligner. One of `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln).
+
+These inputs must be in the above order from left to right. For example:
+
+| Sample ID | Sex | Aligner |
+|------------------|---|-----|
+| PDOM2024IND0001M | M | gpu |
+| PDOM2024IND0002F | F | gpu |
+| PDOM2024IND0003F | F | mem |
+
+Samples with different aligners are aligned side by side in one run. While `gpu` is the most efficient option, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. A run that mixes `gpu` with `mem` or `aln` submits tasks under both the `PARABRICKS` and the `BWA` process labels, so your [site configuration](#site-configuration) must give a suitable queue to each label (see [below](#site-configuration)).
+
+> **Warning:** different aligners produce different alignments. Samples aligned with different aligners are therefore not strictly comparable, and genotypes called across such samples may carry aligner-driven artefacts. The `gpu` and `mem` aligners should be comparable.
+
+Note that editing the designations file changes the input to the variant calling stage, too. Editing the aligner column therefore prevents reuse of cached genotyping tasks on a resumed run.
 
 ### How to launch XENO
 #### The XENO launcher
@@ -109,7 +130,7 @@ process {
 
 }
 ```
-Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. This is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
+Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. The `PARABRICKS` label covers GPU alignment and is required whenever any sample is assigned the `gpu` aligner. Selecting appropriate queues is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
 You must write an options file with key-value pairs in `.yaml` format:
@@ -121,12 +142,12 @@ The available options are listed below.
 
 | Option | Description | Required |
 |--------|-------------|----------|
-| `samples` | Path to the sample CSV file, e.g. `/user/path/samples.csv`. | Yes |
+| `reads` | Path to the [reads file](#how-to-correctly-format-your-reads-file), e.g. `/user/path/reads.csv`. | Yes |
+| `designations` | Path to the [designations file](#how-to-correctly-format-your-designations-file), e.g. `/user/path/designations.csv`. | Yes |
 | `ref_genome` | Path to the [reference genome](#required-reference-files), e.g. `/user/path/ref/reference_genome.fa`. | Yes |
 | `ref_ploidy_file` | Path to the [ploidy file](#required-reference-files), e.g. `/user/path/ref/reference.ploidy`. | Yes |
 | `trimming_flags` | Path to a file with fastp read trimming flags, e.g. `/user/path/trim.txt`. | Yes |
 | `ref_scaffold_prefixes` | List of [prefixes](#required-reference-files) marking unattached scaffolds, e.g. `[ NW ]`. Scaffolds are genotyped in groups; every other contig is genotyped as a chromosome. Omitted, every contig is a chromosome. | No |
-| `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. Defaults to `gpu`. | No |
 | `exclude_flags` | List of read [flags](https://www.htslib.org/doc/samtools-flags.html) to exclude from alignments, e.g. `[ DUP ]` or `[ DUP, UNMAP ]`. A single numeric value, e.g. `[ 1024 ]`, may be given instead of names. Omitted, no reads are excluded: `[ DUP ]` is recommended. | No |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
@@ -159,13 +180,13 @@ Results are published to `output/` in the XENO repository:
 | `output/run.html` | Nextflow execution report for the run. |
 
 #### Launching XENO on a screen terminal
-The most robust way to launch XENO is directly from the terminal. First load the required dependencies: the exact commands depend on your HPC, so consult your HPC documentation to get information about available modules and how to activate Conda. Usually this should look similar to:
+The most robust way to launch XENO is directly from the terminal. First load the required dependencies: the exact commands depend on your HPC, so consult your HPC documentation to get information about available modules and how to activate them. Usually this should look similar to:
 ```sh
 module load Nextflow-25.10.2
 ```
-Then navigate to the XENO repository and call:
+Then navigate to the XENO repository and invoke e.g.:
 ```sh
-./XENO configs/saga.config options.yaml --call
+./XENO your_site.config your_options.yaml --call
 ```
 However, XENO should not usually be launched from a regular terminal window, because processes in a regular terminal window are interrupted when you exit. We recommend you use a screen terminal. If you are unfamiliar, the following is a brief introduction. Screen terminals, unlike regular terminal sessions, persist indefinitely in the background after you open them. You open a screen terminal with:
 ```sh
@@ -183,14 +204,10 @@ Then, to resume a specific screen:
 ```sh
 screen -r session-id-here
 ```
-Alternatively, you may prepare a script with the necessary commands and run it directly from the screen terminal:
-```sh
-bash your_launch_script.sh
-```
 Either way, on the screen terminal you can monitor Nextflow in real-time as it launches compute jobs. The individual Slurm tasks are visible through `squeue --me`. The queue is accessible from any terminal. No heavy computation is performed on the screen terminal, which primarily handles software downloads and monitors the compute jobs.
 
 #### Resuming XENO
-It is not entirely unusual for HPC jobs to stop prematurely - perhaps because your compute allocation was depleted, because you accidentally cancelled a job, or for altogether enigmatic and irreproducible reasons. Thankfully, Nextflow caches progress (in a subdirectory called `/work`) so that XENO can resume in the event of an untimely stop. Simply ensure all XENO jobs were cancelled, then relaunch. Of course, XENO most often stops in the event of (user) error. XENO is most prone to errors caused by faulty read files for individual samples. If this befalls you, you may simply remove the offending sample from the input CSV and relaunch XENO. We are unable to troubleshoot read files for you, but if XENO persistently exits with an error for another reason, feel free to post a GitHub Issue. Please describe the error in sufficient detail to reproduce it.
+It is not entirely unusual for HPC jobs to stop prematurely - perhaps because your compute allocation was depleted, because you accidentally cancelled a job, or for altogether enigmatic and irreproducible reasons. Thankfully, Nextflow caches progress (in a subdirectory called `/work`) so that XENO can resume in the event of an untimely stop. Simply ensure all XENO jobs were cancelled, then relaunch. Of course, XENO most often stops in the event of (user) error. XENO is most prone to errors caused by faulty read files for individual samples. If this befalls you, you may simply remove the offending sample from both the reads file and the designations file, then relaunch XENO. We are unable to troubleshoot read files for you, but if XENO persistently exits with an error for another reason, feel free to post a GitHub Issue. Please describe the error in sufficient detail to reproduce it.
 
 ## How to cite XENO
 Thank you for using XENO. If you wish to cite XENO, you should first cite the third-party software XENO uses. Below is an exhaustive list: please take care to cite appropriately to your own use-case.
