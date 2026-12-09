@@ -30,7 +30,7 @@ git clone -b dev https://github.com/EcoEvoGenomics/XENO
 1. Ensure XENO has direct read-access to your (`fastq.gz`) sequencing files. If they are stored externally, you must usually download them.
 2. Ensure XENO has direct read-access to your reference genome files and that the reference files are correctly formatted (see [here](#required-reference-files)).
 3. Prepare an input file with sample information in comma-separated (`.csv`) format (see [here](#how-to-correctly-format-your-input-csv-file)).
-4. Adjust options as necessary and finally launch XENO (see [here](#how-to-launch-xeno)).
+4. Write a site configuration and an options file and finally launch XENO (see [here](#how-to-launch-xeno)).
 
 ### Required reference files
 XENO requires three mandatory pieces of reference information. They are:
@@ -111,17 +111,22 @@ process {
 Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. This is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
-XENO's user-configurable options are read from `options.yaml`. Configure this file before launching XENO. The options are:
+You must write an options file with key-value pairs in `.yaml` format:
+```yml
+option_a: value
+option_b: another_value
+```
+The available options are listed below.
 
-| Option | Description | Example | Default |
-|--------|-------------|---------|---------|
-| `samples` | Path to sample CSV file. | `/user/path/samples.csv` | |
-| `ref_genome` | Path to [reference genome](#required-reference-files). | `/user/path/ref/reference_genome.fa` | |
-| `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in reference genome. | `NW_` | |
-| `ref_ploidy_file` | Path to [ploidy file](#required-reference-files). | `/user/path/ref/reference.ploidy` | |
-| `trimming_flags` | Path to a file with fastp read trimming flags. | `/user/path/trim.txt`| |
-| `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it.  | `mem` | `gpu` |
-| `exclude_flags` | Exclude reads with this/these flag(s) from alignments. See options [here](https://www.htslib.org/doc/samtools-flags.html). | `DUP,UNMAP` | `0x400` |
+| Option | Description | Required |
+|--------|-------------|----------|
+| `samples` | Path to the sample CSV file, e.g. `/user/path/samples.csv`. | Yes |
+| `ref_genome` | Path to the [reference genome](#required-reference-files), e.g. `/user/path/ref/reference_genome.fa`. | Yes |
+| `ref_ploidy_file` | Path to the [ploidy file](#required-reference-files), e.g. `/user/path/ref/reference.ploidy`. | Yes |
+| `trimming_flags` | Path to a file with fastp read trimming flags, e.g. `/user/path/trim.txt`. | Yes |
+| `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in the reference genome, e.g. `NW_`. | Yes |
+| `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. Defaults to `gpu`. | No |
+| `exclude_flags` | Exclude reads with this/these flag(s) from alignments, e.g. `DUP,UNMAP`. See the options [here](https://www.htslib.org/doc/samtools-flags.html). Defaults to `0x400`. | No |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 

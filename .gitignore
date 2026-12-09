@@ -2,3 +2,5 @@
 /.nextflow
 /work
 /output
+/options.yaml
+*.nextflow.log*
