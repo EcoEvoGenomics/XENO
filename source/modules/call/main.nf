@@ -11,7 +11,7 @@ workflow CALL {
     fasta
     fai
     ploidy
-    scaffold_name
+    scaffold_names
 
     main:
     // Sorted by sample: staging order and task hash are deterministic so -resume works
@@ -29,7 +29,7 @@ workflow CALL {
             (genotyping_window_base_size / cram_bucketcount) as Integer
         }
 
-    genotypes = RUN_GENOTYPING(cram_files, samples_csv, ploidy, fasta, fai, scaffold_name, window_size)
+    genotypes = RUN_GENOTYPING(cram_files, samples_csv, ploidy, fasta, fai, scaffold_names, window_size)
 
     chromosome_vcfs = BCFTOOLS_NORMALISE_VCF(genotypes.vcf, fasta, fai) | BCFTOOLS_REHEADER_VCF
     chromosome_stats = RUN_VCF_STATS(chromosome_vcfs, "genotypes")

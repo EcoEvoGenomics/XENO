@@ -9,7 +9,7 @@ process BEDTOOLS_DEFINE_WINDOWS {
     input:
     path(ref_index)
     val(window_size)
-    val(ref_scaffold_name)
+    path(scaffold_names)
 
     output:
     path("genome_windows/*"), emit: windows_dir
@@ -19,22 +19,24 @@ process BEDTOOLS_DEFINE_WINDOWS {
     """
     # DIRECTORY OF GENOME WINDOW FILES
     mkdir genome_windows
+    scaffold_names="\$PWD/${scaffold_names}"
 
     # MAKE FILE OF CHROMOSOME AND SCAFFOLD SIZES
     cut -f 1-2 ${ref_index} > genome_windows/genome_size.txt
 
-    # MAKE CHROMOSOME WINDOWS
+    # MAKE CHROMOSOME AND SCAFFOLD WINDOWS
     cd genome_windows
+    : > genome_windows.list
+    : > scaffolds.list
     bedtools makewindows -g genome_size.txt -w ${window_size} \
-    | grep -v ${ref_scaffold_name} \
-    | awk '{print \$1":"\$2"-"\$3}' \
-    > genome_windows.list
-
-    # MAKE SCAFFOLD WINDOWS
-    bedtools makewindows -g genome_size.txt -w ${window_size} \
-    | grep ${ref_scaffold_name} \
-    | awk '{print \$1":"\$2"-"\$3}' \
-    > scaffolds.list
+    | awk -v scaffold_file="\$scaffold_names" \
+        'BEGIN {
+            while ((status = (getline contig < scaffold_file)) > 0) scaffolds[contig]
+            if (status < 0) exit 2
+        }
+        { window = \$1":"\$2"-"\$3 }
+        \$1 in scaffolds { print window >> "scaffolds.list"; next }
+        { print window >> "genome_windows.list" }'
 
     # FIRST POSITION MUST BE 1, NOT 0
     sed -i 's/:0-/:1-/g' genome_windows.list

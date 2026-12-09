@@ -10,11 +10,11 @@ workflow RUN_GENOTYPING {
     ploidy
     fasta
     fai
-    scaffold_name
+    scaffold_names
     window_size
 
     main:
-    genome_windows = BEDTOOLS_DEFINE_WINDOWS(fai, window_size, scaffold_name)
+    genome_windows = BEDTOOLS_DEFINE_WINDOWS(fai, window_size, scaffold_names)
     window_list = genome_windows.windows.map { path -> file(path.toString()) }.readLines()
 
     window_vcfs = BCFTOOLS_GENOTYPE_WINDOW(

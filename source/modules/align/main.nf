@@ -11,7 +11,7 @@ workflow ALIGN {
     fasta
     fai
     indices
-    scaffold_name
+    scaffold_names
     aligner
     exclude_flags
 
@@ -27,7 +27,7 @@ workflow ALIGN {
 
     unfiltered_alignments = RUN_READ_ALIGNMENT(reads, fasta, indices, aligner)
     filtered_alignments = SAMTOOLS_FILTER_ALIGNMENT(unfiltered_alignments.cram, fasta, fai, exclude_flags)
-    alignment_qc = RUN_ALIGNMENT_QC(unfiltered_alignments.cram, filtered_alignments, fasta, fai, scaffold_name)
+    alignment_qc = RUN_ALIGNMENT_QC(unfiltered_alignments.cram, filtered_alignments, fasta, fai, scaffold_names)
 
     qc = unfiltered_alignments.qc.mix(alignment_qc.qc)
 

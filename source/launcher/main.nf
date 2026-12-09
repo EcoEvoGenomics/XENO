@@ -20,7 +20,7 @@ workflow {
     def run_trim = run_align || stage == "trim"
 
     samples = PARSE_SAMPLES(params.samples)
-    genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_name)
+    genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_prefixes)
 
     def trimmed = null
     def aligned = null
@@ -37,7 +37,7 @@ workflow {
             genome.fasta,
             genome.fai,
             genome.indices,
-            params.ref_scaffold_name,
+            genome.scaffold_names,
             params.aligner,
             params.exclude_flags
         )
@@ -50,7 +50,7 @@ workflow {
             genome.fasta,
             genome.fai,
             genome.ploidy,
-            params.ref_scaffold_name
+            genome.scaffold_names
         )
         qc_files = qc_files.mix(called.qc_files)
     }

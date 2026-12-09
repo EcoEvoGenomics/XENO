@@ -68,7 +68,7 @@ process SAMTOOLS_QC_ALIGNMENT {
     tuple val(ID), path(cram), path(index)
     path(ref_genome)
     path(ref_index)
-    val(ref_scaffold_name)
+    path(scaffold_names)
     val(processing_stage)
 
     output:
@@ -76,7 +76,14 @@ process SAMTOOLS_QC_ALIGNMENT {
 
     script:
     """
-    samtools coverage --reference ${ref_genome} ${cram} | grep -v ${ref_scaffold_name} > ${ID}_${processing_stage}.tsv
+    samtools coverage --reference ${ref_genome} ${cram} \
+    | awk -v scaffold_file="${scaffold_names}" \
+        'BEGIN {
+            while ((status = (getline contig < scaffold_file)) > 0) scaffolds[contig]
+            if (status < 0) exit 2
+        }
+        !(\$1 in scaffolds) { print }' \
+    > ${ID}_${processing_stage}.tsv
     samtools flagstat ${cram} > ${ID}_${processing_stage}.flagstat
     """
 }

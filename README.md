@@ -36,7 +36,7 @@ git clone -b dev https://github.com/EcoEvoGenomics/XENO
 XENO requires three mandatory pieces of reference information. They are:
 
 - A reference genome in uncompressed fasta format (`.fa`, `.fasta`). This must have been separately indexed with `bwa index`, and the index output files (`.amb`, `.ann`, `.bwt`, `.fai`, `.pac`, and `.sa`) must be found at the same path. Please note that the name of every contig (including detached scaffolds) in the reference genome **must** be exclusively alphanumeric. You can easily rename contigs and build the required bwa index with [MORPH](https://github.com/EcoEvoGenomics/MORPH).
-- A prefix (as a text string) to distinguish scaffolds from contigs. Many reference genomes distinguish loosely assembled scaffolds from full contigs (e.g. `chr1`, `chr2`, ...) by prefixing their names with different strings. For instance, NCBI reference genomes may prefix contigs with "NC" and scaffolds with "NW". If applicable, you should provide the prefix characteristic of scaffolds (e.g. `NW`) to enable more efficient distribution of genotyping windows. If not applicable, you may provide an arbitrary string that matches no contig.
+- Optionally, a list of prefixes distinguishing scaffolds from chromosomes. Many reference genomes distinguish loosely assembled scaffolds from full chromosomes (e.g. `chr1`, `chr2`, ...) by prefixing their names with different strings. For instance, NCBI reference genomes may prefix chromosomes with "NC" and scaffolds with "NW". Providing the prefixes characteristic of scaffolds (e.g. `[ NW ]`) enables more efficient distribution of genotyping windows, because scaffolds are then genotyped in groups rather than one by one. Omit the option if your reference genome has no unattached scaffolds, and every contig is treated as a chromosome.
 - A ploidy file. This file is required to call sex chromosomes, haploid chromosomes, mtDNA, or other non-diploid chromosomes correctly.
 
 Read about ploidy files in the BCFtools documentation: [--ploidy-file](https://samtools.github.io/bcftools/bcftools.html#ploidy). For quick reference, the ploidy file must specify the following information: contig name, start position, end position, sex code, and ploidy. An asterisk (`*`) is a wildcard matching any contig, position, or sex code. The sex codes must correspond to those used in your [input CSV file](#how-to-correctly-format-your-input-csv-file). To treat every contig in every sample as diploid:
@@ -114,7 +114,7 @@ Consult the documentation for the HPC you use to select an appropriate queue for
 You must write an options file with key-value pairs in `.yaml` format:
 ```yml
 option_a: value
-option_b: another_value
+option_b: [ first_value, second_value ]
 ```
 The available options are listed below.
 
@@ -124,7 +124,7 @@ The available options are listed below.
 | `ref_genome` | Path to the [reference genome](#required-reference-files), e.g. `/user/path/ref/reference_genome.fa`. | Yes |
 | `ref_ploidy_file` | Path to the [ploidy file](#required-reference-files), e.g. `/user/path/ref/reference.ploidy`. | Yes |
 | `trimming_flags` | Path to a file with fastp read trimming flags, e.g. `/user/path/trim.txt`. | Yes |
-| `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in the reference genome, e.g. `NW_`. | Yes |
+| `ref_scaffold_prefixes` | List of [prefixes](#required-reference-files) marking unattached scaffolds, e.g. `[ NW ]`. Scaffolds are genotyped in groups; every other contig is genotyped as a chromosome. Omitted, every contig is a chromosome. | No |
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. Defaults to `gpu`. | No |
 | `exclude_flags` | Exclude reads with this/these flag(s) from alignments, e.g. `DUP,UNMAP`. See the options [here](https://www.htslib.org/doc/samtools-flags.html). Defaults to `0x400`. | No |
 

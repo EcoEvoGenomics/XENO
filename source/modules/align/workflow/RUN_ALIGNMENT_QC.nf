@@ -8,11 +8,11 @@ workflow RUN_ALIGNMENT_QC {
     filtered_alignments
     fasta
     fai
-    scaffold_name
+    scaffold_names
 
     main:
-    unfiltered_qc = SAMTOOLS_QC_UNFILTERED(unfiltered_alignments, fasta, fai, scaffold_name, "unfiltered")
-    filtered_qc = SAMTOOLS_QC_FILTERED(filtered_alignments, fasta, fai, scaffold_name, "filtered")
+    unfiltered_qc = SAMTOOLS_QC_UNFILTERED(unfiltered_alignments, fasta, fai, scaffold_names, "unfiltered")
+    filtered_qc = SAMTOOLS_QC_FILTERED(filtered_alignments, fasta, fai, scaffold_names, "filtered")
 
     emit:
     qc = unfiltered_qc.mix(filtered_qc)
