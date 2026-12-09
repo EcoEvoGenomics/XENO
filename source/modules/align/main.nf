@@ -22,7 +22,7 @@ workflow ALIGN {
         error("Option 'aligner' must be one of ${permitted_aligners.join(', ')}, but is '${aligner}'.")
     }
     if (exclude_flags == null) {
-        error("Option 'exclude_flags' is unset in options.yaml, but stage 'align' is enabled.")
+        error("Option 'exclude_flags' is unset in the options file.")
     }
 
     unfiltered_alignments = RUN_READ_ALIGNMENT(reads, fasta, indices, aligner)

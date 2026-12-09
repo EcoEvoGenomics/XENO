@@ -9,7 +9,7 @@ workflow PARSE_SAMPLES {
     samples_path
 
     main:
-    if (samples_path == null) { error("Option 'samples' is unset in options.yaml.") }
+    if (samples_path == null) { error("Option 'samples' is unset in the options file.") }
     def samples_csv = file("${samples_path}", checkIfExists: true)
 
     def seen_keys = [] as Set

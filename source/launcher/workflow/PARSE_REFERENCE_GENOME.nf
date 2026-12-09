@@ -11,9 +11,9 @@ workflow PARSE_REFERENCE_GENOME {
     scaffold_name
 
     main:
-    if (genome_path == null) { error("Option 'ref_genome' is unset in options.yaml.") }
-    if (ploidy_path == null) { error("Option 'ref_ploidy_file' is unset in options.yaml.") }
-    if (scaffold_name == null) { error("Option 'ref_scaffold_name' is unset in options.yaml.") }
+    if (genome_path == null) { error("Option 'ref_genome' is unset in the options file.") }
+    if (ploidy_path == null) { error("Option 'ref_ploidy_file' is unset in the options file.") }
+    if (scaffold_name == null) { error("Option 'ref_scaffold_name' is unset in the options file.") }
 
     def genome = file("${genome_path}", checkIfExists: true)
     def genome_fai = file("${genome_path}.fai", checkIfExists: true)

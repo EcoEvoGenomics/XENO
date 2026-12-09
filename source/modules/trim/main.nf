@@ -11,7 +11,7 @@ workflow TRIM {
     trimming_flags_path
 
     main:
-    if (trimming_flags_path == null) { error("Option 'trimming_flags' is unset in options.yaml, but stage 'trim' is enabled.") }
+    if (trimming_flags_path == null) { error("Option 'trimming_flags' is unset in the options file.") }
     def trimming_flags = file("${trimming_flags_path}", checkIfExists: true)
 
     trimmed_reads = FASTP_TRIM_READS(reads, trimming_flags)
