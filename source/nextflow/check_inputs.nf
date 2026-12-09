@@ -5,8 +5,6 @@ workflow {
     def ref_genome = params.ref_genome ?: null
     def ref_scaffold_name = params.ref_scaffold_name ?: null
     def ref_ploidy_file = params.ref_ploidy_file ?: null
-    def downsample = params.downsample ?: false
-    def read_target = params.read_target ?: null
     def trimming_flags = params.trimming_flags ?: null
     def aligner = params.aligner ?: null
     def exclude_flags = params.exclude_flags ?: null
@@ -16,7 +14,6 @@ workflow {
         ref_genome == null ||
         ref_scaffold_name == null ||
         ref_ploidy_file == null ||
-        (trim_align && downsample && read_target == null) ||
         (trim_align && trimming_flags == null) ||
         (trim_align && aligner != "gpu" && aligner != "mem" && aligner != "aln") ||
         (trim_align && exclude_flags == null)

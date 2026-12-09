@@ -11,8 +11,6 @@ ref_ploidy_file:
 ref_scaffold_name: 
 
 # Options for read pre-processing and alignment
-downsample: false
-read_target: 1000000
 trimming_flags: 
 aligner: gpu
 exclude_flags: 0x400

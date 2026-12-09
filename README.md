@@ -107,8 +107,6 @@ XENO has user-configurable options. These options are read from `options.yaml`, 
 | `ref_genome` | Path to [reference genome](#required-reference-files). | `/user/path/ref/reference_genome.fa` | |
 | `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in reference genome. | `NW_` | |
 | `ref_ploidy_file` | Path to [ploidy file](#required-reference-files). | `/user/path/ref/reference.ploidy` | |
-| `downsample` | Downsample R1 and R2 files to `read_target` before trimming? | `false` | `false` |
-| `read_target` | Number of reads to downsample to in each of R1 and R2 files.  | `250000` | `1000000` |
 | `trimming_flags` | Path to a file with fastp read trimming flags. | `/user/path/trim.txt`| |
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it.  | `mem` | `gpu` |
 | `exclude_flags` | Exclude reads with this/these flag(s) from alignments. See options [here](https://www.htslib.org/doc/samtools-flags.html). | `DUP,UNMAP` | `0x400` |
@@ -169,7 +167,6 @@ Thank you for using XENO. If you wish to cite XENO, you should first cite the th
 
 ### Citing third-party software
 - Data flow management: [Nextflow v. 25.10.2](https://doi.org/10.1038/nbt.3820)
-- Read downsampling: [SeqKit v. 2.10.0](https://doi.org/10.1002/imt2.191)
 - Read trimming: [fastp v. 0.24.0](https://doi.org/10.1002/imt2.70078); [FastQC v. 0.12.1](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
 - Alignment ("gpu" option): [Parabricks v. 4.5.0-1](https://doi.org/10.1101/2025.07.23.666378); [SAMtools v. 1.17](https://doi.org/10.1093/gigascience/giab008)
 - Alignment ("[mem](https://doi.org/10.48550/arXiv.1303.3997)" and "[aln](https://pubmed.ncbi.nlm.nih.gov/19451168/)" option): [bwa v. 0.7.17](https://doi.org/10.48550/arXiv.1303.3997); [SAMtools v. 1.17](https://doi.org/10.1093/gigascience/giab008); [GATK4 v. 4.6.2.0](https://www.oreilly.com/library/view/genomics-in-the/9781491975183/)
