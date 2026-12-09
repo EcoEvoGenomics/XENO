@@ -58,21 +58,22 @@ mtDNA 1 100000000 M 1
 The end positions here are arbitrary. They must be at least as large as the length of the contig, and the contig names must match those in your reference genome exactly.
 
 ### How to correctly format your input CSV file
-For each sample you wish to genotype, XENO requires five inputs. You must provide the inputs in a comma-separated file (`.csv`) with one row per pair of forward and reverse read files and five columns:
+For each sample you wish to genotype, XENO requires four inputs. You must provide the inputs in a comma-separated file (`.csv`) with one row per pair of forward and reverse read files and four columns:
 
 1. Sample ID. A single text string of *only* alphanumeric characters, e.g. "SAMPLE1" but not "SAMPLE_1" or "SAMPLE.1".
 2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)).
-3. Lane code to distinguish reads from the same sample from different sequencing lanes. Use the format "LXXX" where "XXX" is a number with leading zeroes (e.g. L001). If you have only one set of files per sample, use only "L001". If you have more sets of file per sample, separate them on different rows with increasing lane codes. In *principle* the format (LXXX) is arbitrary, but the QC report will only be organised correctly when this format is adhered to.
-4. Absolute path to the forward read file (R1).
-5. Absolute path to the reverse read file (R2).
+3. Absolute path to the forward read file (R1).
+4. Absolute path to the reverse read file (R2).
 
-These inputs must be in the above order from left to right. For example:
+These inputs must be in the above order from left to right. Give a sample one row per set of read files, repeating its ID and sex on each row. For example:
 
-| Sample ID | Sex | Lane | Path to R1 FASTQ.GZ file | Path to R2 FASTQ.GZ file |
-|------------------|---|------|-------------------------|-------------------------|
-| PDOM2024IND0001M | M | L001 | /path/to/1M_L001_R1.fastq.gz | /path/to/1M_L001_R2.fastq.gz |
-| PDOM2024IND0001M | M | L002 | /path/to/1M_L002_R1.fastq.gz | /path/to/1M_L002_R2.fastq.gz |
-| PDOM2024IND0002F | F | L001 | /path/to/2F_R1.fastq.gz | /path/to/2F_R2.fastq.gz |
+| Sample ID | Sex | Path to R1 FASTQ.GZ file | Path to R2 FASTQ.GZ file |
+|------------------|---|-------------------------|-------------------------|
+| PDOM2024IND0001M | M | /path/to/1M_L001_R1.fastq.gz | /path/to/1M_L001_R2.fastq.gz |
+| PDOM2024IND0001M | M | /path/to/1M_L002_R1.fastq.gz | /path/to/1M_L002_R2.fastq.gz |
+| PDOM2024IND0002F | F | /path/to/2F_R1.fastq.gz | /path/to/2F_R2.fastq.gz |
+
+For samples with multiple rows of read files, XENO assigns lane codes in the order the rows appear: `L001`, `L002`, etc. The lane codes appear in output paths and in the QC report, so **order the rows manually if the lane codes matter**. Note that reordering a sample's rows between runs renames intermediate read files, in which case tasks cached from earlier runs are not reused. Also note that each R1 file may appear only once (to prevent accidental duplication).
 
 **Do not include headers** and ensure that the file corresponds to regular CSV conventions: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the CSV in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
 
