@@ -8,24 +8,16 @@ include { REPORT } from "../modules/report/main.nf"
 workflow {
 
     main:
-    def run_trim = params.trim ?: false
-    def run_align = params.align ?: false
-    def run_call = params.call ?: false
-    def run_report = params.report ?: false
+    def stages = ["trim", "align", "call"]
 
-    // Stages hand their results on in memory, so each stage needs the one before it
-    if (!(run_trim || run_align || run_call || run_report)) {
-        error("No stages are enabled in options.yaml: set at least one of trim, align, call, report to true.")
+    def stage = params.stage ?: null
+    if (!(stage in stages)) {
+        error("Option 'stage' must be one of ${stages.join(', ')}, not '${stage}'.")
     }
-    if (run_align && !run_trim) {
-        error("Stage 'align' needs stage 'trim', which is disabled in options.yaml.")
-    }
-    if (run_call && !run_align) {
-        error("Stage 'call' needs stage 'align', which is disabled in options.yaml.")
-    }
-    if (run_report && !(run_trim || run_align || run_call)) {
-        error("Stage 'report' needs at least one of trim, align, call, which are all disabled in options.yaml.")
-    }
+
+    def run_call = stage == "call"
+    def run_align = run_call || stage == "align"
+    def run_trim = run_align || stage == "trim"
 
     samples = PARSE_SAMPLES(params.samples)
     genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_name)
@@ -33,7 +25,6 @@ workflow {
     def trimmed = null
     def aligned = null
     def called = null
-    def reported = null
     def qc_files = channel.empty()
 
     if (run_trim) {
@@ -64,9 +55,7 @@ workflow {
         )
         qc_files = qc_files.mix(called.qc_files)
     }
-    if (run_report) {
-        reported = REPORT(qc_files)
-    }
+    def reported = REPORT(qc_files)
 
     publish:
     trim_reads = run_trim ? trimmed.reads : channel.empty()
@@ -76,7 +65,7 @@ workflow {
     call_vcf = run_call ? called.vcf : channel.empty()
     call_stats = run_call ? called.qc_files : channel.empty()
     call_genome_vcf = run_call ? called.genome_vcf : channel.empty()
-    report_html = run_report ? reported.report : channel.empty()
+    report_html = reported.report
 
 }
 

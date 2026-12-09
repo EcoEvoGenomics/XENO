@@ -1,12 +1,6 @@
 # Absolute path to input CSV
 samples:
 
-# Stages. Each stage depends on the previous step(s)
-trim: true
-align: true
-call: true
-report: true
-
 # Reference genome
 ref_genome: 
 ref_ploidy_file: 

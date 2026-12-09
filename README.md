@@ -1,7 +1,7 @@
 # XENO: Expedient Genotyping for Nonmodel Organisms
 
 ## What is XENO?
-XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO runs in four stages: `trim` trims raw reads, `align` aligns them to a reference genome, `call` calls variants against that same reference, and `report` collects quality control statistics into a single report. The stages run end-to-end in one invocation, and later stages can be switched off. XENO outputs trimmed read files, alignments, and variant call files plus quality control statistics. The outputs are designed to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
+XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO trims raw reads, aligns them to a reference genome, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
 
 The Wiki describes XENO in greater detail. There you will also find guides for some specific use-cases or users.
 
@@ -78,14 +78,15 @@ These inputs must be in the above order from left to right. For example:
 
 ### How to launch XENO
 #### The XENO launcher
-A XENO invocation requires exactly two ordered arguments:
+A XENO invocation requires exactly three ordered arguments:
 ```sh
-./XENO <options.yaml> <site.config>
+./XENO <site.config> <options.yaml> <--trim|--align|--call>
 ```
-- `<options.yaml>` is a `.yaml` file with the XENO [options](#setting-xeno-options).
 - `<site.config>` is a [site configuration](#site-configuration).
+- `<options.yaml>` is a `.yaml` file with the XENO [options](#setting-xeno-options).
+- The stage flag selects the last stage to run.
 
-Both are mandatory and neither has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the bundled site configurations.
+All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the bundled site configurations. Each stage depends on the previous stage(s), so the stage flag runs the named stage and every stage before it: `--align` runs `trim` then `align`, and `--call` runs all three. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by passing a later stage flag to subsequent runs.
 
 #### Site configuration
 The site config tells Nextflow where and how to run tasks. A template for the NRIS Saga HPC is provided in `configs/saga.config`. Copy it and adapt it to your own system, or write a config from scratch. The config sets the executor, the container engine, and the job queues for the process labels that need a specific one:
@@ -110,15 +111,11 @@ process {
 Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. This is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
-XENO has user-configurable options. These options are read from `options.yaml`, which you must configure before launching XENO. The available options are:
+XENO's user-configurable options are read from `options.yaml`. Configure this file before launching XENO. The options are:
 
 | Option | Description | Example | Default |
 |--------|-------------|---------|---------|
 | `samples` | Path to sample CSV file. | `/user/path/samples.csv` | |
-| `trim` | Run read trimming stage? | `true` | `true` |
-| `align` | Run alignment stage? Requires `trim`. | `true` | `true` |
-| `call` | Run variant calling stage? Requires `align`. | `true` | `true` |
-| `report` | Run quality control report stage? Requires at least one other stage. | `true` | `true` |
 | `ref_genome` | Path to [reference genome](#required-reference-files). | `/user/path/ref/reference_genome.fa` | |
 | `ref_scaffold_name` | [Prefix](#required-reference-files) characteristic of scaffolds in reference genome. | `NW_` | |
 | `ref_ploidy_file` | Path to [ploidy file](#required-reference-files). | `/user/path/ref/reference.ploidy` | |
@@ -126,8 +123,6 @@ XENO has user-configurable options. These options are read from `options.yaml`, 
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it.  | `mem` | `gpu` |
 | `exclude_flags` | Exclude reads with this/these flag(s) from alignments. See options [here](https://www.htslib.org/doc/samtools-flags.html). | `DUP,UNMAP` | `0x400` |
 | `concatenate_raw_vcf` | If `false`, only output variants in per-chromosome files. If `true`, also create whole-genome VCF of raw variants. | `true` | `false` |
-
-Each stage hands its results to the next in memory, so a stage cannot read the published output of a previous run: `align` requires `trim`, `call` requires `align`, and `report` requires at least one of the three. XENO stops with an error if the enabled stages do not satisfy this. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by adding stages to subsequent runs.
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 
@@ -165,7 +160,7 @@ module load Nextflow-25.10.2
 ```
 Then navigate to the XENO repository and call:
 ```sh
-./XENO options.yaml configs/saga.config
+./XENO configs/saga.config options.yaml --call
 ```
 However, XENO should not usually be launched from a regular terminal window, because processes in a regular terminal window are interrupted when you exit. We recommend you use a screen terminal. If you are unfamiliar, the following is a brief introduction. Screen terminals, unlike regular terminal sessions, persist indefinitely in the background after you open them. You open a screen terminal with:
 ```sh
