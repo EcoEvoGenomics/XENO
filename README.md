@@ -122,7 +122,6 @@ XENO's user-configurable options are read from `options.yaml`. Configure this fi
 | `trimming_flags` | Path to a file with fastp read trimming flags. | `/user/path/trim.txt`| |
 | `aligner` | Align with `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln)? While `gpu` is most efficient, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it.  | `mem` | `gpu` |
 | `exclude_flags` | Exclude reads with this/these flag(s) from alignments. See options [here](https://www.htslib.org/doc/samtools-flags.html). | `DUP,UNMAP` | `0x400` |
-| `concatenate_raw_vcf` | If `false`, only output variants in per-chromosome files. If `true`, also create whole-genome VCF of raw variants. | `true` | `false` |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 
@@ -149,7 +148,7 @@ Results are published to `output/` in the XENO repository:
 | `output/align/<SAMPLE>/` | Filtered alignment (`.cram`) and its index. |
 | `output/align/<SAMPLE>/qc-metrics/` | Alignment statistics and duplicate metrics. |
 | `output/call/chroms/<CONTIG>/` | Per-contig variant calls (`.vcf.gz`) and their indices. |
-| `output/call/` | Variant statistics, and the whole-genome VCF if `concatenate_raw_vcf` is `true`. |
+| `output/call/` | Variant statistics. |
 | `output/report/` | MultiQC quality control report. |
 | `output/run.html` | Nextflow execution report for the run. |
 

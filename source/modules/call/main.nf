@@ -2,7 +2,6 @@ include { RUN_GENOTYPING } from "./workflow/RUN_GENOTYPING.nf"
 include { RUN_VCF_STATS } from "./workflow/RUN_VCF_STATS.nf"
 include { BCFTOOLS_NORMALISE_VCF } from "./process/bcftools.nf"
 include { BCFTOOLS_REHEADER_VCF } from "./process/bcftools.nf"
-include { BCFTOOLS_CONCAT_VCFS } from "./process/bcftools.nf"
 
 workflow CALL {
 
@@ -13,7 +12,6 @@ workflow CALL {
     fai
     ploidy
     scaffold_name
-    concatenate_raw_vcf
 
     main:
     // Sorted by sample: staging order and task hash are deterministic so -resume works
@@ -36,19 +34,8 @@ workflow CALL {
     chromosome_vcfs = BCFTOOLS_NORMALISE_VCF(genotypes.vcf, fasta, fai) | BCFTOOLS_REHEADER_VCF
     chromosome_stats = RUN_VCF_STATS(chromosome_vcfs, "genotypes")
 
-    def concatenated_vcf = channel.empty()
-    if (concatenate_raw_vcf) {
-        concatenated_vcf = BCFTOOLS_CONCAT_VCFS(
-            chromosome_vcfs.flatMap { vcf -> [vcf[1], vcf[2]] }.collect(),
-            fai,
-            scaffold_name,
-            "genotypes"
-        )
-    }
-
     emit:
     vcf = chromosome_vcfs
-    genome_vcf = concatenated_vcf
     qc_files = chromosome_stats.vchk
 
 }

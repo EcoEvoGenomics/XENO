@@ -50,8 +50,7 @@ workflow {
             genome.fasta,
             genome.fai,
             genome.ploidy,
-            params.ref_scaffold_name,
-            params.concatenate_raw_vcf ?: false
+            params.ref_scaffold_name
         )
         qc_files = qc_files.mix(called.qc_files)
     }
@@ -64,7 +63,6 @@ workflow {
     align_qc = run_align ? aligned.qc : channel.empty()
     call_vcf = run_call ? called.vcf : channel.empty()
     call_stats = run_call ? called.qc_files : channel.empty()
-    call_genome_vcf = run_call ? called.genome_vcf : channel.empty()
     report_html = reported.report
 
 }
@@ -77,7 +75,6 @@ output {
     align_qc { path { qc -> "align/${qc[0]}/qc-metrics" } }
     call_vcf { path { vcf -> "call/chroms/${vcf[0]}" } }
     call_stats { path "call" }
-    call_genome_vcf { path "call" }
     report_html { path "report" }
 
 }
