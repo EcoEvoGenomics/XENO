@@ -1,6 +1,5 @@
 include { RUN_READ_ALIGNMENT } from "./workflow/RUN_READ_ALIGNMENT.nf"
-include { RUN_ALIGNMENT_QC } from "./workflow/RUN_ALIGNMENT_QC.nf"
-include { SAMTOOLS_FILTER_ALIGNMENT } from "./process/samtools.nf"
+include { RUN_ALIGNMENT_FILTERING } from "./workflow/RUN_ALIGNMENT_FILTERING.nf"
 
 workflow ALIGN {
 
@@ -24,14 +23,13 @@ workflow ALIGN {
         error("Option 'exclude_flags' takes one numeric value at most, but has ${numeric_flags.size()}: ${exclude_flags.join(', ')}.")
     }
 
-    unfiltered_alignments = RUN_READ_ALIGNMENT(reads, fasta, indices, aligners)
-    filtered_alignments = SAMTOOLS_FILTER_ALIGNMENT(unfiltered_alignments.cram, fasta, fai, exclude_flags)
-    alignment_qc = RUN_ALIGNMENT_QC(unfiltered_alignments.cram, filtered_alignments, fasta, fai, scaffold_names)
+    aligned = RUN_READ_ALIGNMENT(reads, fasta, fai, indices, scaffold_names, aligners)
+    filtered = RUN_ALIGNMENT_FILTERING(aligned.cram, fasta, fai, scaffold_names, exclude_flags)
 
-    qc = unfiltered_alignments.qc.mix(alignment_qc.qc)
+    qc = aligned.qc.mix(filtered.qc)
 
     emit:
-    cram = filtered_alignments
+    cram = filtered.cram
     qc = qc
     qc_files = qc.flatMap { it -> it[1] }
 

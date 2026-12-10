@@ -73,7 +73,7 @@ process SAMTOOLS_QC_ALIGNMENT {
     val(processing_stage)
 
     output:
-    tuple val(ID), path("${ID}_${processing_stage}.{tsv,flagstat}")
+    tuple val(ID), path("${ID}_${processing_stage}.tsv"), path("${ID}_${processing_stage}.flagstat")
 
     script:
     """

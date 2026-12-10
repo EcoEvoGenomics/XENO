@@ -6,6 +6,7 @@ include { GATK_SORT_SAM } from "../process/gatk.nf"
 include { GATK_MARK_DUPLICATES } from "../process/gatk.nf"
 include { PARABRICKS_COLLATE_READS } from "../process/parabricks.nf"
 include { PARABRICKS_FQ2BAM } from "../process/parabricks.nf"
+include { SAMTOOLS_QC_ALIGNMENT } from "../process/samtools.nf"
 
 // By upstream convention, lane-wise read files carry sample names in the first underscore-separated token
 def groupLanesBySample(lanewise_files) {
@@ -25,7 +26,9 @@ workflow RUN_READ_ALIGNMENT {
     take:
     reads
     fasta
+    fai
     indices
+    scaffold_names
     aligners
 
     main:
@@ -46,19 +49,21 @@ workflow RUN_READ_ALIGNMENT {
         .combine(aligners)
         .filter { id, _grouped_reads, sample_aligners -> sample_aligners[id] == "gpu" }
         .map { id, grouped_reads, _sample_aligners -> tuple(id, grouped_reads) }
-
     collated_reads = PARABRICKS_COLLATE_READS(gpu_reads)
     gpu_aligned = PARABRICKS_FQ2BAM(collated_reads, fasta, indices)
 
+    // BWA alignments are separately merged and sorted with GATK
     mem_alignments = BWA_MEM(lanewise_reads.mem.map { record -> record[1..-1] }, fasta, indices)
     aln_alignments = BWA_ALN(lanewise_reads.aln.map { record -> record[1..-1] }, fasta, indices)
-
     merged_alignments = SAMTOOLS_MERGE_LANES(groupLanesBySample(mem_alignments.mix(aln_alignments)), fasta, indices)
     sorted_alignments = GATK_SORT_SAM(merged_alignments, fasta, indices)
     cpu_aligned = GATK_MARK_DUPLICATES(sorted_alignments, fasta, indices)
 
+    alignments = gpu_aligned.cram.mix(cpu_aligned.cram)
+    alignments_qc = SAMTOOLS_QC_ALIGNMENT(alignments, fasta, fai, scaffold_names, "unfiltered")
+
     emit:
-    cram = gpu_aligned.cram.mix(cpu_aligned.cram)
-    qc = gpu_aligned.qc.mix(cpu_aligned.qc)
+    cram = alignments
+    qc = gpu_aligned.qc.mix(cpu_aligned.qc).mix(alignments_qc.map { id, tsv, flagstat -> tuple(id, [tsv, flagstat]) })
 
 }
