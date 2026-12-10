@@ -1,7 +1,7 @@
 # XENO: Expedient Genotyping for Nonmodel Organisms
 
 ## What is XENO?
-XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO trims raw reads, aligns them to a reference genome, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
+XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO trims raw reads, aligns them to a reference genome, optionally downsamples the alignments to a target depth, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
 
 The Wiki describes XENO in greater detail. There you will also find guides for some specific use-cases or users.
 
@@ -29,7 +29,7 @@ git clone -b dev https://github.com/EcoEvoGenomics/XENO
 
 1. Ensure XENO has direct read-access to your (`fastq.gz`) sequencing files. If they are stored externally, you must usually download them.
 2. Ensure XENO has direct read-access to your reference genome files and that the reference files are correctly formatted (see [here](#required-reference-files)).
-3. Prepare two input files in comma-separated (`.csv`) format: a reads file listing read files per sample (see [here](#how-to-correctly-format-your-reads-file)) and a designations file giving the sex and the aligner of each sample (see [here](#how-to-correctly-format-your-designations-file)).
+3. Prepare two input files in comma-separated (`.csv`) format: a reads file listing read files per sample (see [here](#how-to-correctly-format-your-reads-file)) and a designations file giving the sex, the aligner and the target depth of each sample (see [here](#how-to-correctly-format-your-designations-file)).
 4. Write a site configuration and an options file and finally launch XENO (see [here](#how-to-launch-xeno)).
 
 ### Required reference files
@@ -58,7 +58,7 @@ mtDNA 1 100000000 M 1
 The end positions here are arbitrary. They must be at least as large as the length of the contig, and the contig names must match those in your reference genome exactly.
 
 ### How to correctly format your input CSV files
-XENO takes two comma-separated input files: a reads file that lists the read files of every sample, and a designations file that gives the sex and the aligner of every sample. Every sample listed in one file must appear in the other. **Do not include headers** in either file, and ensure that both files are formatted appropriately: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the files in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
+XENO takes two comma-separated input files: a reads file that lists the read files of every sample, and a designations file that gives the sex, the aligner and the target depth of every sample. Every sample listed in one file must appear in the other. **Do not include headers** in either file, and ensure that both files are formatted appropriately: separate values only by commas, add no trailing or leading spaces, and include a newline at the end. You should prepare the files in a raw text editor to avoid unexpected formatting discrepancies from spreadsheet software such as Microsoft Excel or Numbers.
 
 #### Correctly format your reads file
 The reads file has one row per pair of forward and reverse read files and three columns:
@@ -78,19 +78,20 @@ These inputs must be in the above order from left to right. Give a sample one ro
 For samples with multiple rows of read files, XENO assigns lane codes in the order the rows appear: `L001`, `L002`, etc. The lane codes appear in output paths and in the QC report, so **order the rows manually if the lane codes matter**. Note that reordering a sample's rows between runs renames intermediate read files, in which case tasks cached from earlier runs are not reused. Also note that each R1 file may appear only once (to prevent accidental duplication).
 
 #### Correctly format your designations file
-The designations file has exactly one row per sample and three columns:
+The designations file has exactly one row per sample and four columns:
 
 1. Sample ID. The ID must match the ID used for that sample in the reads file.
 2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)).
 3. Aligner. One of `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln).
+4. Target mean depth for downsampling. A positive nonzero integer or `0` to not downsample.
 
 These inputs must be in the above order from left to right. For example:
 
-| Sample ID | Sex | Aligner |
-|------------------|---|-----|
-| PDOM2024IND0001M | M | gpu |
-| PDOM2024IND0002F | F | gpu |
-| PDOM2024IND0003F | F | mem |
+| Sample ID | Sex | Aligner | Target depth |
+|------------------|---|-----|----|
+| PDOM2024IND0001M | M | gpu | 0  |
+| PDOM2024IND0002F | F | gpu | 10 |
+| PDOM2024IND0003F | F | mem | 10 |
 
 Samples with different aligners are aligned side by side in one run. While `gpu` is the most efficient option, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. A run that mixes `gpu` with `mem` or `aln` submits tasks under both the `PARABRICKS` and the `BWA` process labels, so your [site configuration](#site-configuration) must give a suitable queue to each label (see [below](#site-configuration)).
 
@@ -149,6 +150,7 @@ The available options are listed below.
 | `trimming_flags` | Path to a file with fastp read trimming flags, e.g. `/user/path/trim.txt`. | Yes |
 | `ref_scaffold_prefixes` | List of [prefixes](#required-reference-files) marking unattached scaffolds, e.g. `[ NW ]`. Scaffolds are genotyped in groups; every other contig is genotyped as a chromosome. Omitted, every contig is a chromosome. | No |
 | `exclude_flags` | List of read [flags](https://www.htslib.org/doc/samtools-flags.html) to exclude from alignments, e.g. `[ DUP ]` or `[ DUP, UNMAP ]`. A single numeric value, e.g. `[ 1024 ]`, may be given instead of names. Omitted, no reads are excluded: `[ DUP ]` is recommended. | No |
+| `random_seed` | Positive integer for seeding random processes. Currently required only if the designations file gives a target depth above `0` for at least one sample. | Conditional |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 
@@ -172,7 +174,7 @@ Results are published to `output/` in the XENO repository:
 |------|----------|
 | `output/trim/<SAMPLE>/<LANE>/` | Trimmed read files. |
 | `output/trim/<SAMPLE>/<LANE>/qc-metrics/` | FastQC reports for raw and trimmed reads. |
-| `output/align/<SAMPLE>/` | Filtered alignment (`.cram`) and its index. |
+| `output/align/<SAMPLE>/` | Filtered alignment (`.cram`) and its index, optionally downsampled. |
 | `output/align/<SAMPLE>/qc-metrics/` | Alignment statistics and duplicate metrics. |
 | `output/call/chroms/<CONTIG>/` | Per-contig variant calls (`.vcf.gz`) and their indices. |
 | `output/call/` | Variant statistics. |
