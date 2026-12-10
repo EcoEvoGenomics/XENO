@@ -11,10 +11,13 @@ table_columns_visible:
   "Picard (Unfiltered Alignments): Mark Duplicates": false
   "SAMtools (Unfiltered Alignments): stats": false
   "SAMtools (Unfiltered Alignments): coverage": false
+  "SAMtools (Downsampled Alignments): stats": false
+  "SAMtools (Downsampled Alignments): coverage": false
   samtools_filtered_alignments_coverage-numreads: true
   samtools_filtered_alignments_coverage-meandepth: true
   samtools_filtered_alignments_coverage-coverage: true
   samtools_filtered_alignments_coverage-meanmapq: true
+  samtools_downsampled_alignments_coverage-meandepth: true
   "Bcftools: Stats": false
 
 table_columns_placement:
@@ -29,6 +32,7 @@ table_columns_placement:
     samtools_filtered_alignments_coverage-meandepth: 1007
     samtools_filtered_alignments_coverage-coverage: 1008
     samtools_filtered_alignments_coverage-meanmapq: 1009
+    samtools_downsampled_alignments_coverage-meandepth: 1010
 
 
 table_columns_name:
@@ -42,6 +46,7 @@ table_columns_name:
   samtools_filtered_alignments_coverage-meandepth: "Mean Depth"
   samtools_filtered_alignments_coverage-coverage: "Coverage"
   samtools_filtered_alignments_coverage-meanmapq: "Mean Mapping Quality"
+  samtools_downsampled_alignments_coverage-meandepth: "Mean Depth (Downsampled)"
 
 module_order:
   - "fastqc":
@@ -68,6 +73,12 @@ module_order:
       path_filters:
         - "*_filtered.tsv"
         - "*_filtered.cramstats"
+  - "samtools":
+      name: "SAMtools (Downsampled Alignments)"
+      anchor: "samtools_downsampled"
+      path_filters:
+        - "*_downsampled.tsv"
+        - "*_downsampled.cramstats"
   - "bcftools"
 
 report_section_order:
@@ -85,6 +96,8 @@ remove_sections:
   - samtools_unfiltered_samtools-coverage-table-section
   - samtools_filtered_samtools-stats-alignment
   - samtools_filtered_samtools-coverage-table-section
+  - samtools_downsampled_samtools-stats-alignment
+  - samtools_downsampled_samtools-coverage-table-section
   - bcftools-stats_indel_plot
 
 extra_fn_clean_exts:

@@ -8,5 +8,6 @@ def laneMergeConfig(lane_codes) {
     }
     lines.add("  \"(Alignment)\": \"_unfiltered\"")
     lines.add("  \"(Alignment Filtered)\": \"_filtered\"")
+    lines.add("  \"(Alignment Downsampled)\": \"_downsampled\"")
     return lines.join("\n") + "\n"
 }
