@@ -1,6 +1,4 @@
-include { alphanumericIssue } from "../library/filekeys.nf"
-include { alignerIssue } from "../library/aligners.nf"
-include { targetDepthIssue } from "../library/depths.nf"
+include { alphanumericIssue; alignerIssue; targetDepthIssue } from "../library/issues.nf"
 
 workflow PARSE_SAMPLES {
 

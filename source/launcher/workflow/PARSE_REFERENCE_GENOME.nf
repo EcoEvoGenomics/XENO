@@ -1,4 +1,4 @@
-include { alphanumericIssue } from "../library/filekeys.nf"
+include { alphanumericIssue } from "../library/issues.nf"
 include { asList } from "../library/coerce.nf"
 
 workflow PARSE_REFERENCE_GENOME {
