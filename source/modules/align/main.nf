@@ -1,5 +1,6 @@
 include { RUN_READ_ALIGNMENT } from "./workflow/RUN_READ_ALIGNMENT.nf"
 include { RUN_ALIGNMENT_FILTERING } from "./workflow/RUN_ALIGNMENT_FILTERING.nf"
+include { RUN_DOWNSAMPLING } from "./workflow/RUN_DOWNSAMPLING.nf"
 
 workflow ALIGN {
 
@@ -13,6 +14,8 @@ workflow ALIGN {
     scaffold_names
     aligners
     exclude_flags
+    target_depths
+    random_seed
 
     main:
     def numeric_flags = exclude_flags.findAll { flag -> flag.toString().isInteger() }
@@ -25,11 +28,12 @@ workflow ALIGN {
 
     aligned = RUN_READ_ALIGNMENT(reads, fasta, fai, indices, scaffold_names, aligners)
     filtered = RUN_ALIGNMENT_FILTERING(aligned.cram, fasta, fai, scaffold_names, exclude_flags)
+    downsampled = RUN_DOWNSAMPLING(filtered.cram, filtered.coverage, target_depths, fasta, fai, scaffold_names, random_seed)
 
-    qc = aligned.qc.mix(filtered.qc)
+    qc = aligned.qc.mix(filtered.qc).mix(downsampled.qc)
 
     emit:
-    cram = filtered.cram
+    cram = downsampled.cram
     qc = qc
     qc_files = qc.flatMap { it -> it[1] }
 

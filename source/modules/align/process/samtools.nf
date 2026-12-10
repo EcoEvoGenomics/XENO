@@ -52,6 +52,38 @@ process SAMTOOLS_FILTER_ALIGNMENT {
     """
 }
 
+process SAMTOOLS_DOWNSAMPLE_ALIGNMENT {
+
+    // The input alignment is staged into a subdirectory because it shares its name with the output
+
+    label "SAMTOOLS"
+
+    cpus 1
+    memory { 1.MB * Math.max(2048, 128 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+    time { 1.m * Math.max(240, 6 * Math.ceil(cram.size() / 1024 ** 3)) * task.attempt }
+
+    errorStrategy "retry"
+    maxRetries 3
+
+    input:
+    tuple val(ID), path(cram, stageAs: "input/*"), path(index, stageAs: "input/*"), val(mean_depth), val(target_depth)
+    path(ref_genome)
+    path(ref_index)
+    val(random_seed)
+
+    output:
+    tuple val(ID), path("${ID}.cram"), path("${ID}.cram.crai")
+
+    script:
+    """
+    FRACTION=\$(awk -v target=${target_depth} -v mean=${mean_depth} 'BEGIN { printf "%.6f", target / mean }')
+    samtools view -@ ${task.cpus} --reference ${ref_genome} \
+        --subsample \${FRACTION} --subsample-seed ${random_seed} \
+        --cram ${cram} > ${ID}.cram
+    samtools index -@ ${task.cpus} ${ID}.cram
+    """
+}
+
 process SAMTOOLS_QC_ALIGNMENT {
 
     // The report module matches output filenames, so they are not free to change

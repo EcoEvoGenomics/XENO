@@ -1,9 +1,10 @@
 include { alphanumericIssue } from "../library/filekeys.nf"
 include { alignerIssue } from "../library/aligners.nf"
+include { targetDepthIssue } from "../library/depths.nf"
 
 workflow PARSE_SAMPLES {
 
-    // CSV and aligner emits are value channels instead of queues, so they are not depleted by the first instance of a downstream process
+    // CSV, aligner and target depth emits are value channels instead of queues, so they are not depleted by the first instance of a downstream process
     // Validation here fails a malformed designations or reads file before downstream tasks: readLines() is eager
 
     take:
@@ -17,14 +18,15 @@ workflow PARSE_SAMPLES {
     def designations_csv = file("${designations_path}", checkIfExists: true)
 
     def sample_aligners = [:]
+    def sample_targets = [:]
 
     designations_csv.readLines()
         .findAll { line -> line.trim() }
         .each { line ->
             def cols = line.tokenize(",")
 
-            if (cols.size() != 3) {
-                error("Designations file ${designations_csv.name} has a row with ${cols.size()} column(s), but three are required: ID, SEX, ALIGNER.")
+            if (cols.size() != 4) {
+                error("Designations file ${designations_csv.name} has a row with ${cols.size()} column(s), but four are required: ID, SEX, ALIGNER, DEPTH.")
             }
 
             def sample = cols[0]
@@ -42,7 +44,11 @@ workflow PARSE_SAMPLES {
             def aligner_issue = alignerIssue(cols[2], "Designations file ${designations_csv.name}, in the row for sample '${sample}',")
             if (aligner_issue) { error(aligner_issue) }
 
+            def target_issue = targetDepthIssue(cols[3], "Designations file ${designations_csv.name}, in the row for sample '${sample}',")
+            if (target_issue) { error(target_issue) }
+
             sample_aligners[sample] = cols[2]
+            sample_targets[sample] = cols[3].trim().toInteger()
         }
 
     def rows = []
@@ -97,5 +103,6 @@ workflow PARSE_SAMPLES {
     lanes = channel.value(lane_codes)
     csv = channel.value(designations_csv)
     aligners = channel.value(sample_aligners)
+    targets = channel.value(sample_targets)
 
 }
