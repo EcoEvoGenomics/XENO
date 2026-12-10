@@ -112,20 +112,25 @@ A XENO invocation requires exactly three ordered arguments:
 All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the bundled site configurations. Each stage depends on the previous stage(s), so the stage flag runs the named stage and every stage before it: `--align` runs `trim` then `align`, and `--call` runs all three. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by passing a later stage flag to subsequent runs.
 
 #### Site configuration
-The site config tells Nextflow where and how to run tasks. A template for the NRIS Saga HPC is provided in `configs/saga.config`. Copy it and adapt it to your own system, or write a config from scratch. The config sets the executor, the container engine, and the job queues for the process labels that need a specific one:
+The site config tells Nextflow where and how to run tasks. A template for the NRIS Saga HPC is provided in `configs/saga.config`. Copy it and adapt it to your own system, or write a config from scratch. The config sets the executor, the container engine, the ceilings on what a task may request (`resourceLimits`, which also applies to retries), and the job queues for the process labels that need a specific one:
 ```groovy
 process {
 
+  resourceLimits = [ memory: 64.GB, time: 48.h ]
+
   withLabel: "PARABRICKS" {
+    resourceLimits = [ memory: 256.GB, time: 12.h ]
     clusterOptions = "--account=your_account --gpus=1"
     queue = "a100"
   }
 
   withLabel: "GATK" {
+    resourceLimits = [ memory: 64.GB, time: 48.h ]
     queue = "bigmem"
   }
 
   withLabel: "GATK_SAMTOOLS" {
+    resourceLimits = [ memory: 64.GB, time: 48.h ]
     queue = "bigmem"
   }
 
