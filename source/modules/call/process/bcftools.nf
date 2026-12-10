@@ -106,7 +106,7 @@ process BCFTOOLS_NORMALISE_VCF {
     time { 48.h * task.attempt }
 
     errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
-    maxRetries 3
+    maxRetries 1
 
     input:
     tuple val(key), path("input.vcf.gz"), path("input.vcf.gz.csi")
