@@ -31,18 +31,14 @@ process PARABRICKS_FQ2BAM {
 
     cpus 8
     memory {
-        task.attempt == task.maxRetries + 1
-        ? 256.GB
-        : task.attempt > 1
-            ? (task.exitStatus != 140 ? task.previousTrace.memory * 2 : task.previousTrace.memory)
-            : 1.GB * Math.max(64, (6 * Math.ceil(grouped_reads_input_size as Long / 1024 ** 3)))
+        task.attempt > 1
+        ? task.previousTrace.memory * 2
+        : 1.GB * Math.max(64, (6 * Math.ceil(grouped_reads_input_size as Long / 1024 ** 3)))
     }
     time {
-        task.attempt == task.maxRetries + 1
-        ? 12.h
-        : task.attempt > 1
-            ? (task.exitStatus == 140 ? task.previousTrace.time * 2 : task.previousTrace.time)
-            : 1.m * Math.max(45, (6 * Math.ceil(grouped_reads_input_size as Long / 1024 ** 3)))
+        task.attempt > 1
+        ? task.previousTrace.time * 2
+        : 1.m * Math.max(45, (6 * Math.ceil(grouped_reads_input_size as Long / 1024 ** 3)))
     }
 
     errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }

@@ -4,13 +4,11 @@ process FASTP_TRIM_READS {
 
     cpus 16
     memory { task.attempt > 1
-        // Double if insufficient in previous attempt - otherwise aim for real peak usage + 50 % from previous
-        ? (task.exitStatus == 137 ? task.previousTrace.memory * 2 : task.previousTrace.peak_rss * 1.5)
+        ? task.previousTrace.memory * 2
         : 1.GB * Math.max(32 , 3 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3))
     }
     time { task.attempt > 1
-        // Double if insufficient in previous attempt, otherwise keep previous allocation
-        ? (task.exitStatus == 140 ? task.previousTrace.time * 2 : task.previousTrace.time )
+        ? task.previousTrace.time * 2
         : 3.m * Math.max(60 , 1.5 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3))
     }
 
