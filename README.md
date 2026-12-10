@@ -1,7 +1,7 @@
 # XENO: Expedient Genotyping for Nonmodel Organisms
 
 ## What is XENO?
-XENO is a beginner-friendly genotyping pipeline built for evolutionary and ecological genomics. XENO trims raw reads, aligns them to a reference genome, optionally downsamples the alignments to a target depth, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common population genomic analyses.
+XENO is a beginner-friendly genotyping pipeline built for speciation and population genomics. XENO trims raw reads, aligns them to a reference genome, optionally downsamples the alignments to a target depth, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common speciation and population genomic analyses.
 
 The Wiki describes XENO in greater detail. There you will also find guides for some specific use-cases or users.
 
