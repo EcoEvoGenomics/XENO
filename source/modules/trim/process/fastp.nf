@@ -5,7 +5,7 @@ process FASTP_TRIM_READS {
     cpus 16
     memory { task.attempt > 1
         ? task.previousTrace.memory * 2
-        : 1.GB * Math.max(32 , 3 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3))
+        : 1.GB * Math.max(8 , 0.5 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3))
     }
     time { task.attempt > 1
         ? task.previousTrace.time * 2
