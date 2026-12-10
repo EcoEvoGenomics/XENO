@@ -6,7 +6,7 @@ process BCFTOOLS_GENOTYPE_WINDOW {
     memory { 6.GB * task.attempt }
     time { 8.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -80,7 +80,7 @@ process BCFTOOLS_CONCAT_WINDOWS {
     memory { 2.GB * task.attempt }
     time { 2.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -105,7 +105,7 @@ process BCFTOOLS_NORMALISE_VCF {
     memory { 1.GB * task.attempt }
     time { 48.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -137,7 +137,7 @@ process BCFTOOLS_REHEADER_VCF {
     memory { 2.GB * task.attempt }
     time { 2.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -162,7 +162,7 @@ process BCFTOOLS_SUMMARISE_VCF {
     memory { 2.GB * task.attempt }
     time { 2.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -186,7 +186,7 @@ process BCFTOOLS_CONCAT_VCHKS {
     memory { 2.GB * task.attempt }
     time { 2.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:

@@ -8,7 +8,7 @@ process FASTQC_READS {
     memory { 1.MB * Math.max(1024, 128 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3)) * task.attempt }
     time { 1.m * Math.max(20, 3 * Math.ceil((R1.size() + R2.size()) / 1024 ** 3)) * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:

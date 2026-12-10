@@ -4,7 +4,7 @@ process APPEND_READGROUPS {
     memory { 64.MB * task.attempt }
     time { 10.m * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:

@@ -6,7 +6,7 @@ process GATK_SORT_SAM {
     memory { 32.GB * task.attempt }
     time { 8.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -38,7 +38,7 @@ process GATK_MARK_DUPLICATES {
     memory { 32.GB * task.attempt }
     time { 8.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:

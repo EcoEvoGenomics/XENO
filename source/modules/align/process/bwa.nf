@@ -8,7 +8,7 @@ process BWA_MEM {
     memory { 16.GB * task.attempt }
     time { 24.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
@@ -34,7 +34,7 @@ process BWA_ALN {
     memory { 16.GB * task.attempt }
     time { 24.h * task.attempt }
 
-    errorStrategy "retry"
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
     maxRetries 3
 
     input:
