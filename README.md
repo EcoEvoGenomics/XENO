@@ -103,13 +103,13 @@ Note that editing the designations file changes the input to the variant calling
 #### The XENO launcher
 A XENO invocation requires exactly three ordered arguments:
 ```sh
-./XENO <site.config> <options.yaml> <--trim|--align|--call>
+./XENO <stage> <options.yaml> <site.config>
 ```
-- `<site.config>` is a [site configuration](#site-configuration).
+- `<stage>` is `trim`, `align` or `call`, and selects the last stage to run.
 - `<options.yaml>` is a `.yaml` file with the XENO [options](#setting-xeno-options).
-- The stage flag selects the last stage to run.
+- `<site.config>` is a [site configuration](#site-configuration).
 
-All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the bundled site configurations. Each stage depends on the previous stage(s), so the stage flag runs the named stage and every stage before it: `--align` runs `trim` then `align`, and `--call` runs all three. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by passing a later stage flag to subsequent runs.
+All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Call `./XENO` with no arguments to list the valid stages; the bundled site configurations are in the `configs/` directory of this repository. Each stage depends on the previous stage(s), so the stage runs the named stage and every stage before it: `align` runs `trim` then `align`, and `call` runs all three. Nextflow will not rerun tasks that were completed, however, so you may safely run XENO in increments by passing a later stage to subsequent runs.
 
 #### Site configuration
 The site config tells Nextflow where and how to run tasks. A template for the NRIS Saga HPC is provided in `configs/saga.config`. Copy it and adapt it to your own system, or write a config from scratch. The config sets the executor, the container engine, the ceilings on what a task may request (`resourceLimits`, which also applies to retries), and the job queues for the process labels that need a specific one:
@@ -193,7 +193,7 @@ module load Nextflow-25.10.2
 ```
 Then navigate to the XENO repository and invoke e.g.:
 ```sh
-./XENO your_site.config your_options.yaml --call
+./XENO call your_options.yaml your_site.config
 ```
 However, XENO should not usually be launched from a regular terminal window, because processes in a regular terminal window are interrupted when you exit. We recommend you use a screen terminal. If you are unfamiliar, the following is a brief introduction. Screen terminals, unlike regular terminal sessions, persist indefinitely in the background after you open them. You open a screen terminal with:
 ```sh

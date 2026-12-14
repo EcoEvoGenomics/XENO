@@ -7,14 +7,13 @@ export NXF_VER="25.10.2"
 
 this=$(readlink -f "$0")
 repo=$(dirname "$this")
-configs="${repo}/configs"
 
 usage() {
-    echo "Usage: ./XENO <site.config> <options.yaml> <--trim|--align|--call>" >&2
-    echo "The stage flag should name the last stage to run." >&2
-    echo "Bundled site configs are ..." >&2
-    for config in "${configs}"/*.config; do
-        echo ":: configs/$(basename "${config}")" >&2
+    echo "Usage: ./XENO <stage> <options.yaml> <site.config>" >&2
+    echo "The stage should name the last stage to run." >&2
+    echo "Valid stages are ..." >&2
+    for valid_stage in trim align call; do
+        echo ":: ${valid_stage}" >&2
     done
 }
 
@@ -24,7 +23,18 @@ if [ "$#" -ne 3 ]; then
     exit 1
 fi
 
-for file in "$1" "$2"; do
+case "$1" in
+    trim | align | call)
+        stage="$1"
+        ;;
+    *)
+        echo "Error: '$1' is not a stage." >&2
+        usage
+        exit 1
+        ;;
+esac
+
+for file in "$2" "$3"; do
     if [ ! -f "${file}" ]; then
         echo "Error: '${file}' does not exist." >&2
         usage
@@ -32,26 +42,15 @@ for file in "$1" "$2"; do
     fi
 done
 
-case "$3" in
-    --trim | --align | --call)
-        stage="${3#--}"
-        ;;
-    *)
-        echo "Error: '$3' is not a stage flag." >&2
-        usage
-        exit 1
-        ;;
-esac
-
 # resolved before the cd so relative paths are read from the user's directory
-config=$(readlink -f "$1")
 options=$(readlink -f "$2")
+config=$(readlink -f "$3")
 
 cd "${repo}"
 mkdir -p "output"
-echo "Config:  ${config}"
-echo "Options: ${options}"
 echo "Stage:   ${stage}"
+echo "Options: ${options}"
+echo "Config:  ${config}"
 echo ""
 
 nextflow -log ".nextflow/nextflow.log" run "${repo}/source/launcher/main.nf" \
