@@ -53,8 +53,10 @@ workflow RUN_READ_ALIGNMENT {
     gpu_aligned = PARABRICKS_FQ2BAM(collated_reads, fasta, indices)
 
     // BWA alignments are separately merged and sorted with GATK
-    mem_alignments = BWA_MEM(lanewise_reads.mem.map { record -> record[1..-1] }, fasta, indices)
-    aln_alignments = BWA_ALN(lanewise_reads.aln.map { record -> record[1..-1] }, fasta, indices)
+    mem_reads = lanewise_reads.mem.map { _aligner, id, lane, r1, r2, readgroup -> tuple(id, lane, r1, r2, readgroup) }
+    mem_alignments = BWA_MEM(mem_reads, fasta, indices)
+    aln_reads = lanewise_reads.aln.map { _aligner, id, lane, r1, r2, readgroup -> tuple(id, lane, r1, r2, readgroup) }
+    aln_alignments = BWA_ALN(aln_reads, fasta, indices)
     merged_alignments = SAMTOOLS_MERGE_LANES(groupLanesBySample(mem_alignments.mix(aln_alignments)), fasta, indices)
     sorted_alignments = GATK_SORT_SAM(merged_alignments, fasta, indices)
     cpu_aligned = GATK_MARK_DUPLICATES(sorted_alignments, fasta, indices)
