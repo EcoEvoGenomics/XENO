@@ -1,0 +1,67 @@
+%%metro legend: bl
+
+%%metro line: gpu | gpu / downsampled | #0072b2
+%%metro line: mem | mem / downsampled | #d55e00
+%%metro line: aln | aln / full depth | #009e73
+
+%%metro file: out_reads | FASTQ |
+%%metro file: out_cram | CRAM | 
+%%metro file: out_vcf_1 | VCF | Chr 1
+%%metro file: out_vcf_2 | VCF | ...
+%%metro file: out_vcf_3 | VCF | Chr N
+
+graph LR
+
+    subgraph trim [Trim]
+        parse[Input]
+        fastp[Trim]
+        out_reads[ ]
+
+        parse -->|gpu,mem,aln| fastp
+        fastp -->|gpu,mem,aln| out_reads
+    end
+
+    subgraph align [Align]
+        _aligner
+        fq2bam[FQ2BAM]
+        bwa_mem[BWA-MEM]
+        bwa_aln[BWA-ALN]
+        sortsam[GATK SortSam]
+        markdup[GATK MarkDuplicates]
+        filter_aln[Filter]
+        downsample_aln[Downsample]
+        _collect
+        _aln_skip
+        out_cram[ ]
+
+        _aligner -->|gpu| fq2bam
+        _aligner -->|mem| bwa_mem
+        _aligner -->|aln| bwa_aln
+        bwa_mem -->|mem| sortsam
+        bwa_aln -->|aln| sortsam
+        sortsam -->|mem,aln| markdup
+        fq2bam -->|gpu| filter_aln
+        markdup -->|mem,aln| filter_aln
+        filter_aln -->|gpu,mem| downsample_aln
+        filter_aln -->|aln| _collect
+        downsample_aln -->|gpu,mem| _collect
+        _collect -->|gpu,mem,aln| out_cram
+    end
+
+    subgraph call [Call]
+        mpileup[Pileup]
+        genotype[Call]
+        normalise[Normalise]
+        out_vcf_1[ ]
+        out_vcf_2[ ]
+        out_vcf_3[ ]
+
+        mpileup -->|gpu,mem,aln| genotype
+        genotype -->|gpu,mem,aln| normalise
+        normalise -->|gpu,mem,aln| out_vcf_1
+        normalise -->|gpu,mem,aln| out_vcf_2
+        normalise -->|gpu,mem,aln| out_vcf_3
+    end
+
+    fastp -->|gpu,mem,aln| _aligner
+    _collect -->|gpu,mem,aln| mpileup
