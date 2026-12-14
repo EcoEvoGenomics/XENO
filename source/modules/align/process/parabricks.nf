@@ -47,7 +47,7 @@ process PARABRICKS_FQ2BAM {
         if (retryable && task.attempt <= 2) { return "retry" }
         return task.ext.fallback ? "ignore" : "finish"
     }
-    maxRetries 2
+    maxRetries 1
 
     input:
     tuple val(ID), path(grouped_reads, stageAs: "reads/*"), path(reads_list), val(grouped_reads_input_size)
