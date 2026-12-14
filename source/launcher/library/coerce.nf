@@ -4,3 +4,12 @@ def asList(value) {
     if (value instanceof List) { return value as List }
     return [value]
 }
+
+// Coerce a parameter that may deliver as a boolean or as a quoted string into a boolean
+def asBoolean(value) {
+    if (value instanceof Boolean) { return value as Boolean }
+    def text = value?.toString()?.trim()?.toLowerCase()
+    if (text == "true") { return true }
+    if (text == "false") { return false }
+    return null
+}

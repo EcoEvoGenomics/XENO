@@ -13,6 +13,7 @@ workflow ALIGN {
     indices
     scaffold_names
     aligners
+    gpu_fallback
     exclude_flags
     target_depths
     random_seed
@@ -26,7 +27,7 @@ workflow ALIGN {
         error("Option 'exclude_flags' takes one numeric value at most, but has ${numeric_flags.size()}: ${exclude_flags.join(', ')}.")
     }
 
-    aligned = RUN_READ_ALIGNMENT(reads, fasta, fai, indices, scaffold_names, aligners)
+    aligned = RUN_READ_ALIGNMENT(reads, fasta, fai, indices, scaffold_names, aligners, gpu_fallback)
     filtered = RUN_ALIGNMENT_FILTERING(aligned.cram, fasta, fai, scaffold_names, exclude_flags)
     downsampled = RUN_DOWNSAMPLING(filtered.cram, filtered.coverage, target_depths, fasta, fai, scaffold_names, random_seed)
 

@@ -95,6 +95,8 @@ These inputs must be in the above order from left to right. For example:
 
 Samples with different aligners are aligned side by side in one run. While `gpu` is the most efficient option, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. A run that mixes `gpu` with `mem` or `aln` submits tasks under both the `PARABRICKS` and the `BWA` process labels, so your [site configuration](#site-configuration) must give a suitable queue to each label (see [below](#site-configuration)).
 
+A sample failing to align with the `gpu` aligner can be realigned with `mem` instead of ending the run. The fallback is enabled by default and can be turned off with the [`gpu_fallback` option](#setting-xeno-options). Note that a fallback is not cached, so a resumed run will attempt aligning samples that fell back to `mem` with `gpu` again.
+
 > **Warning:** different aligners produce different alignments. Samples aligned with different aligners are therefore not strictly comparable, and genotypes called across such samples may carry aligner-driven artefacts. The `gpu` and `mem` aligners should be comparable.
 
 Note that editing the designations file changes the input to the variant calling stage, too. Editing the aligner column therefore prevents reuse of cached genotyping tasks on a resumed run.
@@ -136,7 +138,7 @@ process {
 
 }
 ```
-Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. The `PARABRICKS` label covers GPU alignment and is required whenever any sample is assigned the `gpu` aligner. Selecting appropriate queues is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
+Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. The `PARABRICKS` label covers GPU alignment and is required whenever any sample is assigned the `gpu` aligner. Unless you disable the [`gpu_fallback` option](#setting-xeno-options), such a run may also submit tasks under the `BWA`, `GATK` and `GATK_SAMTOOLS` labels, because samples that fail GPU alignment are realigned with bwa mem. Selecting appropriate queues is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
 You must write an options file with key-value pairs in `.yaml` format:
@@ -156,6 +158,7 @@ The available options are listed below.
 | `ref_scaffold_prefixes` | List of [prefixes](#required-reference-files) marking unattached scaffolds, e.g. `[ NW ]`. Scaffolds are genotyped in groups; every other contig is genotyped as a chromosome. Omitted, every contig is a chromosome. | No |
 | `exclude_flags` | List of read [flags](https://www.htslib.org/doc/samtools-flags.html) to exclude from alignments, e.g. `[ DUP ]` or `[ DUP, UNMAP ]`. A single numeric value, e.g. `[ 1024 ]`, may be given instead of names. Omitted, no reads are excluded: `[ DUP ]` is recommended. | No |
 | `random_seed` | Positive integer for seeding random processes. Currently required only if the designations file gives a target depth above `0` for at least one sample. | Conditional |
+| `gpu_fallback` | `true` or `false`. Whether a sample designated the `gpu` [aligner](#correctly-format-your-designations-file) is realigned with `mem` if its GPU alignment fails, rather than ending the run. Default `true` if omitted. | No |
 
 The file path passed to `trimming_flags` is to a plain .txt file with one fastp flag per line. The flags are passed verbatim to fastp. The settings below are a sensible starting point, and you may adjust them or add other [fastp flags](https://github.com/OpenGene/fastp#filtering):
 

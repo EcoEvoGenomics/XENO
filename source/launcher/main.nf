@@ -1,4 +1,4 @@
-include { asList } from "./library/coerce.nf"
+include { asBoolean; asList } from "./library/coerce.nf"
 include { PARSE_SAMPLES } from "./workflow/PARSE_SAMPLES.nf"
 include { PARSE_REFERENCE_GENOME } from "./workflow/PARSE_REFERENCE_GENOME.nf"
 include { TRIM } from "../modules/trim/main.nf"
@@ -20,6 +20,11 @@ workflow {
     def run_align = run_call || stage == "align"
     def run_trim = run_align || stage == "trim"
 
+    def gpu_fallback = asBoolean(params.gpu_fallback)
+    if (gpu_fallback == null) {
+        error("Option 'gpu_fallback' must be true or false, not '${params.gpu_fallback}'.")
+    }
+
     samples = PARSE_SAMPLES(params.reads, params.designations)
     genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_prefixes)
 
@@ -40,6 +45,7 @@ workflow {
             genome.indices,
             genome.scaffold_names,
             samples.aligners,
+            gpu_fallback,
             asList(params.exclude_flags),
             samples.targets,
             params.random_seed

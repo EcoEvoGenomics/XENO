@@ -22,6 +22,7 @@ def groupLanesBySample(lanewise_files) {
 workflow RUN_READ_ALIGNMENT {
 
     // Read groups are appended once per lane, and the emit the chosen aligner does not consume is filtered away
+    // When gpu_fallback is true, samples failing gpu alignment are aligned with mem
 
     take:
     reads
@@ -30,6 +31,7 @@ workflow RUN_READ_ALIGNMENT {
     indices
     scaffold_names
     aligners
+    gpu_fallback
 
     main:
     readgrouped_reads = APPEND_READGROUPS(reads)
@@ -54,6 +56,34 @@ workflow RUN_READ_ALIGNMENT {
 
     // BWA alignments are separately merged and sorted with GATK
     mem_reads = lanewise_reads.mem.map { _aligner, id, lane, r1, r2, readgroup -> tuple(id, lane, r1, r2, readgroup) }
+
+    if (gpu_fallback) {
+
+        // A sample whose ignored GPU alignment produced no CRAM is left without a match by the join
+        gpu_failed = collated_reads
+            .map { id, _reads, _list, _size -> tuple(id, true) }
+            .join(gpu_aligned.cram.map { id, _cram, _crai -> tuple(id, true) }, remainder: true)
+            .filter { _id, _attempted, aligned -> aligned == null }
+            .map { id, _attempted, _aligned -> id }
+
+        gpu_failed.subscribe { id ->
+            log.warn("Sample '${id}' failed alignment with Parabricks FQ2BAM. Falling back to BWA-MEM alignment.")
+        }
+
+        // The failed sample IDs are collected into a map, so that every lane of a failed sample is matched
+        fallback_ids = gpu_failed
+            .collect()
+            .map { ids -> ids.collectEntries { id -> [(id): true] } }
+            .ifEmpty([:])
+
+        fallback_reads = lanewise_reads.gpu
+            .combine(fallback_ids)
+            .filter { _aligner, id, _lane, _r1, _r2, _readgroup, failed_ids -> failed_ids.containsKey(id) }
+            .map { _aligner, id, lane, r1, r2, readgroup, _failed_ids -> tuple(id, lane, r1, r2, readgroup) }
+
+        mem_reads = mem_reads.mix(fallback_reads)
+    }
+
     mem_alignments = BWA_MEM(mem_reads, fasta, indices)
     aln_reads = lanewise_reads.aln.map { _aligner, id, lane, r1, r2, readgroup -> tuple(id, lane, r1, r2, readgroup) }
     aln_alignments = BWA_ALN(aln_reads, fasta, indices)

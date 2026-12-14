@@ -26,6 +26,7 @@ process PARABRICKS_COLLATE_READS {
 process PARABRICKS_FQ2BAM {
 
     // The --bwa-options="-K 10000000" matches BWA settings (currently hardcoded in both)
+    // With task.ext.fallback set, a failing sample is ignored and aligned with bwa mem
 
     label "PARABRICKS"
 
@@ -41,7 +42,11 @@ process PARABRICKS_FQ2BAM {
         : 1.m * Math.max(45, (6 * Math.ceil(grouped_reads_input_size as Long / 1024 ** 3)))
     }
 
-    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
+    errorStrategy {
+        def retryable = task.exitStatus in ((130..145) + 104)
+        if (retryable && task.attempt <= 2) { return "retry" }
+        return task.ext.fallback ? "ignore" : "finish"
+    }
     maxRetries 2
 
     input:
