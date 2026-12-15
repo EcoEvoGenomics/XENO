@@ -129,31 +129,6 @@ process BCFTOOLS_NORMALISE_VCF {
     """
 }
 
-process BCFTOOLS_REHEADER_VCF {
-
-    label "BCFTOOLS"
-
-    cpus 1
-    memory { 2.GB * task.attempt }
-    time { 2.h * task.attempt }
-
-    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
-    maxRetries 3
-
-    input:
-    tuple val(key), path("input.vcf.gz"), path("input.vcf.gz.csi")
-
-    output:
-    tuple val(key), path("${key}.vcf.gz"), path("${key}.vcf.gz.csi")
-
-    script:
-    """
-    bcftools query -l input.vcf.gz | xargs -n 1 basename | awk -F '.' '{print \$1}' > samples.list
-    bcftools reheader --threads ${task.cpus} --samples samples.list -o ${key}.vcf.gz input.vcf.gz
-    bcftools index --threads ${task.cpus} ${key}.vcf.gz
-    """
-}
-
 process BCFTOOLS_QC_VCF {
 
     label "BCFTOOLS"
