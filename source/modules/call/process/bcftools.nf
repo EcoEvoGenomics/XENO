@@ -154,7 +154,7 @@ process BCFTOOLS_REHEADER_VCF {
     """
 }
 
-process BCFTOOLS_SUMMARISE_VCF {
+process BCFTOOLS_QC_VCF {
 
     label "BCFTOOLS"
 
@@ -178,7 +178,7 @@ process BCFTOOLS_SUMMARISE_VCF {
     """
 }
 
-process BCFTOOLS_CONCAT_VCHKS {
+process BCFTOOLS_CONCAT_QC {
 
     label "BCFTOOLS"
 
