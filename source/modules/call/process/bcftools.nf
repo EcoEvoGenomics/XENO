@@ -11,7 +11,7 @@ process BCFTOOLS_GENOTYPE_WINDOW {
 
     input:
     path(cram_files, stageAs: "crams/*")
-    path(samples_csv)
+    path(designations_csv)
     path(ploidy_file)
     path(ref_genome)
     path(ref_index)
@@ -28,7 +28,6 @@ process BCFTOOLS_GENOTYPE_WINDOW {
     pileup_contig() {
         bcftools mpileup \
         --threads ${task.cpus} \
-        --ignore-RG \
         --fasta-ref ${ref_genome} \
         --annotate AD,DP,SP -d 8000 \
         --output-type b --output ${window}_pileup.bcf \
@@ -39,7 +38,6 @@ process BCFTOOLS_GENOTYPE_WINDOW {
     pileup_scaffold() {
         bcftools mpileup \
         --threads ${task.cpus} \
-        --ignore-RG \
         --fasta-ref ${ref_genome} \
         --annotate AD,DP,SP -d 8000 \
         --output-type b --output ${window}_pileup.bcf \
@@ -53,14 +51,16 @@ process BCFTOOLS_GENOTYPE_WINDOW {
         pileup_contig
     fi
 
-    bcftools query --list-samples ${window}_pileup.bcf > pileup_crams.txt
+    bcftools query --list-samples ${window}_pileup.bcf > pileup_samples.txt
 
-    while read -r cram_path; do
-        cram_basename="\${cram_path##*/}"
-        sample_id="\${cram_basename%.cram}"
-        sample_sex=\$(grep -w \$sample_id ${samples_csv} | head -n1 | awk -F, '{print \$2}')
-        echo -e "\${cram_path}\\t\${sample_sex}" >> samples.tsv
-    done < "pileup_crams.txt"
+    while read -r sample_id; do
+        sample_sex=\$(awk -F, -v id="\${sample_id}" '\$1 == id { print \$2; exit }' ${designations_csv})
+        if [[ -z "\${sample_sex}" ]]; then
+            echo "The alignments to genotype include a sample '\${sample_id}', which has no row in ${designations_csv}." >&2
+            exit 1
+        fi
+        printf '%s\\t%s\\n' "\${sample_id}" "\${sample_sex}" >> samples.tsv
+    done < "pileup_samples.txt"
 
     bcftools call \
     --threads ${task.cpus} \
