@@ -1,4 +1,4 @@
-include { MEASURE_MEAN_DEPTH } from "../process/coverage.nf"
+include { CALCULATE_MEAN_DEPTH } from "../process/depth.nf"
 include { SAMTOOLS_DOWNSAMPLE_ALIGNMENT } from "../process/samtools.nf"
 include { SAMTOOLS_QC_ALIGNMENT as SAMTOOLS_QC_DOWNSAMPLED } from "../process/samtools.nf"
 
@@ -42,7 +42,7 @@ workflow RUN_DOWNSAMPLING {
         .filter { id, _tsv, sample_targets -> sample_targets[id] > 0 }
         .map { id, tsv, _sample_targets -> tuple(id, tsv) }
     
-    gated_depths = MEASURE_MEAN_DEPTH(gated_coverage)
+    gated_depths = CALCULATE_MEAN_DEPTH(gated_coverage)
 
     // keep is a pass-through for alignments where measured depth > target depth
     measured_alignments = gated_alignments.measure_depth

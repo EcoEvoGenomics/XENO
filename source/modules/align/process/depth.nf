@@ -1,4 +1,4 @@
-process MEASURE_MEAN_DEPTH {
+process CALCULATE_MEAN_DEPTH {
 
     // Contigs are weighted by length
 
