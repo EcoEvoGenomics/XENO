@@ -1,6 +1,8 @@
 include { BEDTOOLS_DEFINE_WINDOWS } from "../process/bedtools.nf"
 include { BCFTOOLS_GENOTYPE_WINDOW } from "../process/bcftools.nf"
 include { BCFTOOLS_CONCAT_WINDOWS } from "../process/bcftools.nf"
+include { BCFTOOLS_NORMALISE_VCF } from "../process/bcftools.nf"
+include { BCFTOOLS_REHEADER_VCF } from "../process/bcftools.nf"
 
 workflow RUN_GENOTYPING {
 
@@ -28,13 +30,15 @@ workflow RUN_GENOTYPING {
     )
 
     // Windows carry their chromosome before the first colon
-    chromosome_vcfs = window_vcfs
+    concatenated_vcfs = window_vcfs
         .map { window_vcf ->
             def key = window_vcf.baseName.toString().tokenize(":").get(0)
             tuple(key, window_vcf)
         }
         .groupTuple(by: 0, sort: true)
         | BCFTOOLS_CONCAT_WINDOWS
+
+    chromosome_vcfs = BCFTOOLS_NORMALISE_VCF(concatenated_vcfs, fasta, fai) | BCFTOOLS_REHEADER_VCF
 
     emit:
     vcf = chromosome_vcfs
