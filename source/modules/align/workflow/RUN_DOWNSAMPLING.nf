@@ -1,6 +1,6 @@
 include { CALCULATE_MEAN_DEPTH } from "../process/depth.nf"
 include { SAMTOOLS_DOWNSAMPLE_ALIGNMENT } from "../process/samtools.nf"
-include { SAMTOOLS_QC_ALIGNMENT as SAMTOOLS_QC_DOWNSAMPLED } from "../process/samtools.nf"
+include { SAMTOOLS_QC_ALIGNMENT } from "../process/samtools.nf"
 
 workflow RUN_DOWNSAMPLING {
 
@@ -54,7 +54,7 @@ workflow RUN_DOWNSAMPLING {
         }
 
     downsampled_alignments = SAMTOOLS_DOWNSAMPLE_ALIGNMENT(measured_alignments.downsample, fasta, fai, random_seed)
-    downsampled_qc = SAMTOOLS_QC_DOWNSAMPLED(downsampled_alignments, fasta, fai, scaffold_names, "downsampled")
+    downsampled_qc = SAMTOOLS_QC_ALIGNMENT(downsampled_alignments, fasta, fai, scaffold_names, "downsampled")
 
     passed_alignments = gated_alignments.skip
         .map { record -> record[0..2] }
