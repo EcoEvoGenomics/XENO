@@ -144,6 +144,14 @@ process BCFTOOLS_NORMALISE_VCF {
     """
     bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -d exact -O z -o ${key}.vcf.gz input.vcf.gz
     bcftools index --threads ${task.cpus} ${key}.vcf.gz
+
+    # Every record should now be invariant or a SNP
+    bcftools view --threads ${task.cpus} --no-header --drop-genotypes --include 'TYPE!="ref" && TYPE!="snp"' ${key}.vcf.gz > unexpected_records.vcf
+    if [ -s unexpected_records.vcf ]; then
+        echo "Assertion failed: ${key}.vcf.gz holds \$(wc -l < unexpected_records.vcf) record(s) that are neither invariant sites nor single-nucleotide polymorphisms. The first few are:" >&2
+        head -n 5 unexpected_records.vcf >&2
+        exit 1
+    fi
     """
 }
 
