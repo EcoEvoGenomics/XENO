@@ -1,7 +1,7 @@
 # XENO: Expedient Genotyping for Nonmodel Organisms
 ## What is XENO?
 ![A metro diagram of XENO constructed with nf-metro v. 2.1.0](docs/xeno_metro.svg)
-XENO is a beginner-friendly genotyping pipeline built for speciation and population genomics. XENO trims raw reads, aligns them to a reference genome, optionally downsamples the alignments to a target depth, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common speciation and population genomic analyses.
+XENO is a beginner-friendly SNP genotyping pipeline built for speciation and population genomics. XENO trims raw reads, aligns them to a reference genome, optionally downsamples the alignments to a target depth, calls variants against that same reference, and collects quality control statistics into a single report. The outputs (trimmed reads, alignments, and variant calls) are organised to be passed directly to analysis workflows in XENO's companion repository [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY). RIPLEY handles variant filtering and common speciation and population genomic analyses.
 
 The Wiki describes XENO in greater detail. There you will also find guides for some specific use-cases or users.
 
@@ -184,10 +184,12 @@ Results are published to `output/` in the XENO repository:
 | `output/trim/<SAMPLE>/<LANE>/qc-metrics/` | FastQC reports for raw and trimmed reads. |
 | `output/align/<SAMPLE>/` | Filtered alignment (`.cram`) and its index, optionally downsampled. |
 | `output/align/<SAMPLE>/qc-metrics/` | Alignment statistics and duplicate metrics. |
-| `output/call/chroms/<CONTIG>/` | Per-contig variant calls (`.vcf.gz`) and their indices. |
+| `output/call/chroms/<CONTIG>/` | Per-contig single-nucleotide variant calls (`.vcf.gz`) and their indices. |
 | `output/call/` | Variant statistics. |
 | `output/report/` | MultiQC quality control report. |
 | `output/run.html` | Nextflow execution report for the run. |
+
+The published variant calls include every callable single-nucleotide position. Invariant sites are retained deliberately: you can filter the variants with [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY) downstream. Bi- and multiallelic SNPs are both included; indels are discarded. XENO asserts the variant type contents of each contig during normalisation and ends the run if any contig contains non-single-nucleotide records.
 
 #### Launching XENO on a screen terminal
 The most robust way to launch XENO is directly from the terminal. First load the required dependencies: the exact commands depend on your HPC, so consult your HPC documentation to get information about available modules and how to activate them. Usually this should look similar to:
