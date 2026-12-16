@@ -70,10 +70,11 @@ process BEDTOOLS_DEFINE_WINDOWS {
     done < scaffolds.list
 
     # ADD SCAFFOLDS SUBGROUPS TO WINDOW LIST ONLY IF ANY EXIST
-    n_scaffolds=\$(ls scaffolds:* | wc -l)
-    if [ \${n_scaffolds} -gt 0 ]
+    shopt -s nullglob
+    scaffold_groups=(scaffolds:*)
+    if [ \${#scaffold_groups[@]} -gt 0 ]
     then
-        for i in scaffolds:*; do echo \$i; done >> genome_windows.list
+        printf '%s\\n' "\${scaffold_groups[@]}" >> genome_windows.list
     fi
     """
 }
