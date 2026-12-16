@@ -17,7 +17,7 @@ process APPEND_READGROUPS {
     script:
     """
     # Obtain info for for read group (https://gatk.broadinstitute.org/hc/en-us/articles/360035890671-Read-groups)
-    READ_HEADER=\$(zcat ${ID}_${LANE}_R1.fastq.gz | head -1)
+    read -r READ_HEADER < <(zcat ${ID}_${LANE}_R1.fastq.gz)
 
     INSTRUMENT=\$(echo \${READ_HEADER} | awk 'BEGIN {FS = ":"}; { print \$1}' | awk '{sub(/@/,""); print}')
     FLOWCELL=\$(echo \${READ_HEADER} | awk 'BEGIN {FS = ":"}; {print \$3}')
