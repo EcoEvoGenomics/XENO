@@ -25,6 +25,7 @@ process BEDTOOLS_DEFINE_WINDOWS {
     cut -f 1-2 ${ref_index} > genome_windows/genome_size.txt
 
     # MAKE CHROMOSOME AND SCAFFOLD WINDOWS
+    # Bedtools intervals are 0-based half-open; bcftools regions are 1-based inclusive; increment.
     cd genome_windows
     : > genome_windows.list
     : > scaffolds.list
@@ -34,13 +35,9 @@ process BEDTOOLS_DEFINE_WINDOWS {
             while ((status = (getline contig < scaffold_file)) > 0) scaffolds[contig]
             if (status < 0) exit 2
         }
-        { window = \$1":"\$2"-"\$3 }
+        { window = \$1":"(\$2 + 1)"-"\$3 }
         \$1 in scaffolds { print window >> "scaffolds.list"; next }
         { print window >> "genome_windows.list" }'
-
-    # FIRST POSITION MUST BE 1, NOT 0
-    sed -i 's/:0-/:1-/g' genome_windows.list
-    sed -i 's/:0-/:1-/g' scaffolds.list
 
     # FOR SCAFFOLDS, MAKE TAB-DELIMITED TEMPORARY FILE
     cat scaffolds.list \
@@ -54,7 +51,7 @@ process BEDTOOLS_DEFINE_WINDOWS {
     base_counter=0
     while read -r scaffold start end; do
 
-        scaffold_window_bases=\$((end - start))
+        scaffold_window_bases=\$((end - start + 1))
 
         # If adding window to current file would exceed window size, start new file
         if ((base_counter + scaffold_window_bases > ${window_size})); then
