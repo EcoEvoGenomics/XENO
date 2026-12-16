@@ -1,4 +1,4 @@
-include { alphanumericIssue; alignerIssue; targetDepthIssue } from "../library/issues.nf"
+include { alphanumericIssue; alignerIssue; sexIssue; targetDepthIssue } from "../library/issues.nf"
 
 workflow PARSE_SAMPLES {
 
@@ -8,12 +8,29 @@ workflow PARSE_SAMPLES {
     take:
     reads_path
     designations_path
+    ploidy_path
 
     main:
     if (reads_path == null) { error("Option 'reads' is unset in the options file.") }
     if (designations_path == null) { error("Option 'designations' is unset in the options file.") }
+    if (ploidy_path == null) { error("Option 'ref_ploidy_file' is unset in the options file.") }
     def reads_csv = file("${reads_path}", checkIfExists: true)
     def designations_csv = file("${designations_path}", checkIfExists: true)
+    def ploidy_file = file("${ploidy_path}", checkIfExists: true)
+
+    // Ploidy file validation would belong with reference genome, but validation included here for sample sex designations
+    def ploidy_sexes = [] as Set
+    ploidy_file.readLines()
+        .findAll { line -> line.trim() && !line.trim().startsWith("#") }
+        .each { line ->
+            def cols = line.trim().split(/\s+/)
+
+            if (cols.size() < 5) {
+                error("Ploidy file ${ploidy_file.name} has a row with ${cols.size()} column(s), but five are required: CHROM, FROM, TO, SEX, PLOIDY.")
+            }
+
+            ploidy_sexes.add(cols[3])
+        }
 
     def sample_aligners = [:]
     def sample_targets = [:]
@@ -35,9 +52,8 @@ workflow PARSE_SAMPLES {
                 error("Designations file ${designations_csv.name} gives sample '${sample}' more than once, but every sample must have exactly one row.")
             }
 
-            if (!cols[1]?.trim()) {
-                error("Designations file ${designations_csv.name} gives no sex for sample '${sample}', but the sex codes of the ploidy file are required.")
-            }
+            def sex_issue = sexIssue(cols[1], ploidy_sexes, "Designations file ${designations_csv.name}, in the row for sample '${sample}',")
+            if (sex_issue) { error(sex_issue) }
 
             def aligner_issue = alignerIssue(cols[2], "Designations file ${designations_csv.name}, in the row for sample '${sample}',")
             if (aligner_issue) { error(aligner_issue) }

@@ -25,7 +25,7 @@ workflow {
         error("Option 'gpu_fallback' must be true or false, not '${params.gpu_fallback}'.")
     }
 
-    samples = PARSE_SAMPLES(params.reads, params.designations)
+    samples = PARSE_SAMPLES(params.reads, params.designations, params.ref_ploidy_file)
     genome = PARSE_REFERENCE_GENOME(params.ref_genome, params.ref_ploidy_file, params.ref_scaffold_prefixes)
 
     def trimmed = null

@@ -81,7 +81,7 @@ For samples with multiple rows of read files, XENO assigns lane codes in the ord
 The designations file has exactly one row per sample and four columns:
 
 1. Sample ID. The ID must match the ID used for that sample in the reads file.
-2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)).
+2. Sample sex. The sex codes (e.g. F, M) are arbitrary and you can specify any number of them, but they must all correspond to the reference ploidy file (see [above](#required-reference-files)). XENO checks this before the run starts, because BCFtools would otherwise silently call an unrecognised sex code at the default ploidy. A sex code of `0`, `1` or `2` is accepted without being listed in the ploidy file, because BCFtools reads it as a literal ploidy.
 3. Aligner. One of `gpu` ([fq2bam](https://docs.nvidia.com/clara/parabricks/tool-reference/tools/fq2bam)), `mem` (bwa mem), or `aln` (bwa aln).
 4. Target mean depth for downsampling. A positive nonzero integer or `0` to not downsample.
 
