@@ -97,6 +97,30 @@ process BCFTOOLS_CONCAT_WINDOWS {
     """
 }
 
+process BCFTOOLS_DISCARD_INDELS {
+
+    label "BCFTOOLS"
+
+    cpus 2
+    memory { 1.GB * task.attempt }
+    time { 24.h * task.attempt }
+
+    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
+    maxRetries 1
+
+    input:
+    tuple val(key), path("input.vcf.gz"), path("input.vcf.gz.csi")
+
+    output:
+    tuple val(key), path("${key}.vcf.gz"), path("${key}.vcf.gz.csi")
+
+    script:
+    """
+    bcftools view --threads ${task.cpus} -V indels -O z -o ${key}.vcf.gz input.vcf.gz
+    bcftools index --threads ${task.cpus} ${key}.vcf.gz
+    """
+}
+
 process BCFTOOLS_NORMALISE_VCF {
 
     label "BCFTOOLS"
@@ -118,13 +142,7 @@ process BCFTOOLS_NORMALISE_VCF {
 
     script:
     """
-    # BASIC NORMALISATION
-    bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -O z -o ${key}_tmp.vcf.gz input.vcf.gz
-    bcftools index --threads ${task.cpus} ${key}_tmp.vcf.gz
-
-    # REMOVE SPANNING INDELS AND RE-NORMALISE
-    bcftools view --threads ${task.cpus} -V indels -e 'ALT="*" | N_ALT>1' ${key}_tmp.vcf.gz \
-    | bcftools norm --threads ${task.cpus} -d all -O z -o ${key}.vcf.gz
+    bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -d exact -O z -o ${key}.vcf.gz input.vcf.gz
     bcftools index --threads ${task.cpus} ${key}.vcf.gz
     """
 }
