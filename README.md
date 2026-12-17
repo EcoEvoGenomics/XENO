@@ -93,13 +93,9 @@ These inputs must be in the above order from left to right. For example:
 | PDOM2024IND0002F | F | gpu | 10 |
 | PDOM2024IND0003F | F | mem | 10 |
 
-Samples with different aligners are aligned side by side in one run. While `gpu` is the most efficient option, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. A run that mixes `gpu` with `mem` or `aln` submits tasks under both the `PARABRICKS` and the `BWA` process labels, so your [site configuration](#site-configuration) must give a suitable queue to each label (see [below](#site-configuration)).
+Samples with different aligners are aligned side by side in one run. While `gpu` is the most efficient option, you need [compatible GPUs](https://docs.nvidia.com/clara/parabricks/get-started/installation-requirements#hardware-requirements) to use it. A sample failing to align with the `gpu` aligner can be realigned with `mem` instead of ending the run. The fallback is enabled by default and can be turned off with the [`gpu_fallback` option](#setting-xeno-options). Note that a fallback is not cached, so a resumed run will attempt aligning samples that fell back to `mem` with `gpu` again. Note that editing the designations file changes the input to the variant calling stage, too. Editing the aligner column therefore prevents reuse of cached genotyping tasks on a resumed run.
 
-A sample failing to align with the `gpu` aligner can be realigned with `mem` instead of ending the run. The fallback is enabled by default and can be turned off with the [`gpu_fallback` option](#setting-xeno-options). Note that a fallback is not cached, so a resumed run will attempt aligning samples that fell back to `mem` with `gpu` again.
-
-> **Warning:** different aligners produce different alignments. Samples aligned with different aligners are therefore not strictly comparable, and genotypes called across such samples may carry aligner-driven artefacts. The `gpu` and `mem` aligners should be comparable.
-
-Note that editing the designations file changes the input to the variant calling stage, too. Editing the aligner column therefore prevents reuse of cached genotyping tasks on a resumed run.
+> **Warning:** The `gpu` and `mem` aligners should be comparable, but `aln` is not strictly comparable to the other two. Genotypes called across samples aligned with `aln` and `gpu` or `mem` may carry aligner-driven artefacts. 
 
 ### How to launch XENO
 #### The XENO launcher
