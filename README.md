@@ -177,7 +177,7 @@ Results are published to `output/` in the XENO repository:
 | `output/align/<SAMPLE>/qc-metrics/` | Alignment statistics and duplicate metrics. |
 | `output/call/chroms/<CONTIG>/` | Per-contig variant calls (`.vcf.gz`) and their indices. |
 | `output/call/` | Variant statistics. |
-| `output/multiqc_report.html` | MultiQC quality control report. |
+| `output/qc-report.html` | MultiQC quality control report. |
 | `output/<YYYY-MM-DD-HH-MM-SS>-run.html` | Nextflow execution report, named for the start time of the run. |
 
 The published variant calls include every callable position. Invariant sites are retained deliberately: you can filter the variants with [RIPLEY](https://github.com/EcoEvoGenomics/RIPLEY) downstream. Bi- and multiallelic SNPs are both included, as are short indels. Because invariant sites and indels are published together, the same base may be described by more than one record. XENO asserts the variant type contents of each contig during normalisation and ends the run if any contig contains a record that is not an invariant site, a SNP, or an indel — including spanning-deletion (`*`) alleles, symbolic alleles, and multi-nucleotide or complex substitutions.

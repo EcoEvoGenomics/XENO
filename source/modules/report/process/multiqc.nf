@@ -12,11 +12,11 @@ process MULTIQC {
     path(lane_config)
 
     output:
-    path("multiqc_report.html")
+    path("qc-report.html")
 
     script:
     """
     multiqc --config ${multiqc_config} --config ${lane_config} --force qc/
-    mv *multiqc_report.html multiqc_report.html
+    mv *multiqc_report.html qc-report.html
     """
 }
