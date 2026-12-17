@@ -145,11 +145,20 @@ process BCFTOOLS_NORMALISE_VCF {
     bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -d exact -O z -o ${key}.vcf.gz input.vcf.gz
     bcftools index --threads ${task.cpus} ${key}.vcf.gz
 
-    # Every record should now be invariant or a SNP
-    bcftools view --threads ${task.cpus} --no-header --drop-genotypes --include 'TYPE!="ref" && TYPE!="snp"' ${key}.vcf.gz > unexpected_records.vcf
-    if [ -s unexpected_records.vcf ]; then
-        echo "Assertion failed: ${key}.vcf.gz holds \$(wc -l < unexpected_records.vcf) record(s) that are neither invariant sites nor single-nucleotide polymorphisms. The first few are:" >&2
-        head -n 5 unexpected_records.vcf >&2
+    # See assertion failure message below. All tests are load-bearing. The type
+    # check misses <*> and the allele pattern misses MNPs and complex substitutions.
+    bcftools query -f '%CHROM\\t%POS\\t%REF\\t%ALT\\t%TYPE\\n' ${key}.vcf.gz \\
+    | awk -F'\\t' \\
+        '\$5 != "REF" && \$5 != "SNP" && \$5 != "INDEL" ||
+         \$3 !~ /^[ACGTNacgtn]+\$/ ||
+         \$4 !~ /^([ACGTNacgtn]+(,[ACGTNacgtn]+)*|\\.)\$/ { n++; if (n <= 5) print }
+         END { print n + 0 > "unexpected_count.txt" }' \\
+        > unexpected_records.tsv
+
+    unexpected_records=\$(cat unexpected_count.txt)
+    if [ "\${unexpected_records}" -gt 0 ]; then
+        echo "CRITICAL ASSERTION FAILURE: ${key}.vcf.gz holds \${unexpected_records} unexpected record(s) that are not invariant sites, SNPs, or indels. The first few are:" >&2
+        cat unexpected_records.tsv >&2
         exit 1
     fi
     """
