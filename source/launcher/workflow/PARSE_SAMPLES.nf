@@ -44,6 +44,7 @@ workflow PARSE_SAMPLES {
                 error("Designations file ${designations_csv.name} has a row with ${cols.size()} column(s), but four are required: ID, SEX, ALIGNER, DEPTH.")
             }
 
+            // Exclusively alphanumeric sample names are a critical downstream assumption. This guard is non-negotiable.
             def sample = cols[0]
             def id_issue = alphanumericIssue(sample, "sample", "Designations file ${designations_csv.name}")
             if (id_issue) { error(id_issue) }

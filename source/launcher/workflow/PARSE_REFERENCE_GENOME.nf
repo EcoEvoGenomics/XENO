@@ -22,6 +22,7 @@ workflow PARSE_REFERENCE_GENOME {
     def genome_ploidy = file("${ploidy_path}", checkIfExists: true)
     def genome_indices = files("${genome_path}*.{amb,ann,bwt,fai,pac,sa}")
 
+    // Exclusively alphanumeric contig names are a critical downstream assumption. This guard is non-negotiable.
     def contigs = genome_fai.readLines().collect { line ->
         def contig = line.tokenize("\t").get(0)
         def issue = alphanumericIssue(contig, "contig", "Reference index ${genome_fai.name}")
