@@ -1,7 +1,6 @@
 include { BEDTOOLS_DEFINE_WINDOWS } from "../process/bedtools.nf"
 include { BCFTOOLS_GENOTYPE_WINDOW } from "../process/bcftools.nf"
 include { BCFTOOLS_CONCAT_WINDOWS } from "../process/bcftools.nf"
-include { BCFTOOLS_DISCARD_INDELS } from "../process/bcftools.nf"
 include { BCFTOOLS_NORMALISE_VCF } from "../process/bcftools.nf"
 
 workflow RUN_GENOTYPING {
@@ -38,8 +37,7 @@ workflow RUN_GENOTYPING {
         .groupTuple(by: 0, sort: true)
         | BCFTOOLS_CONCAT_WINDOWS
 
-    concatenated_snp_vcfs = BCFTOOLS_DISCARD_INDELS(concatenated_vcfs)
-    chromosome_vcfs = BCFTOOLS_NORMALISE_VCF(concatenated_snp_vcfs, fasta, fai)
+    chromosome_vcfs = BCFTOOLS_NORMALISE_VCF(concatenated_vcfs, fasta, fai)
 
     emit:
     vcf = chromosome_vcfs
