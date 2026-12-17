@@ -32,7 +32,7 @@ process GATK_SORT_SAM {
 
 process GATK_MARK_DUPLICATES {
 
-    label "GATK_SAMTOOLS"
+    label "GATK"
 
     cpus 1
     memory { 32.GB * task.attempt }

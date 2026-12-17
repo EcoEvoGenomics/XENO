@@ -127,14 +127,9 @@ process {
     queue = "bigmem"
   }
 
-  withLabel: "GATK_SAMTOOLS" {
-    resourceLimits = [ memory: 64.GB, time: 48.h ]
-    queue = "bigmem"
-  }
-
 }
 ```
-Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. The `PARABRICKS` label covers GPU alignment and is required whenever any sample is assigned the `gpu` aligner. Unless you disable the [`gpu_fallback` option](#setting-xeno-options), such a run may also submit tasks under the `BWA`, `GATK` and `GATK_SAMTOOLS` labels, because samples that fail GPU alignment are realigned with bwa mem. Selecting appropriate queues is *especially* salient for the `GATK` and `GATK_SAMTOOLS` labels, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
+Consult the documentation for the HPC you use to select an appropriate queue for each of these labels. The `PARABRICKS` label covers GPU alignment and is required whenever any sample is assigned the `gpu` aligner. Unless you disable the [`gpu_fallback` option](#setting-xeno-options), such a run may also submit tasks under the `BWA` and `GATK` labels, because samples that fail GPU alignment are realigned with bwa mem. Selecting an appropriate queue is *especially* salient for the `GATK` label, whose tasks ask for a large amount of memory per core. The cost of jobs with a high memory allocation could increase drastically on a queue with limited memory - at no benefit to you (or other users of the same HPC). While to some extent we have optimised XENO's resource consumption, XENO does not (and cannot) estimate the monetary cost of a job: your use of paid (and indeed, shared) resources is your own responsibility. The site config is also where you set options such as the maximum number of concurrent tasks. See the [Nextflow documentation](https://docs.seqera.io/nextflow/config) for options.
 
 #### Setting XENO options
 You must write an options file with key-value pairs in `.yaml` format:
