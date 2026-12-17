@@ -84,6 +84,6 @@ output {
     align_qc { path { qc -> "align/${qc[0]}/qc-metrics" } }
     call_vcf { path { vcf -> "call/chroms/${vcf[0]}" } }
     call_stats { path "call" }
-    report_html { path "report" }
+    report_html { path "" }
 
 }
