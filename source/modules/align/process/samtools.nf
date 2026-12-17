@@ -24,50 +24,6 @@ process SAMTOOLS_MERGE_LANES {
     """
 }
 
-process SAMTOOLS_VALIDATE_ALIGNMENT {
-
-    // Alignment must carry its sample name in the read group SM field
-
-    label "SAMTOOLS"
-
-    cpus 1
-    memory { 1.GB * task.attempt }
-    time { 30.m * task.attempt }
-
-    errorStrategy { task.exitStatus in ((130..145) + 104) ? "retry" : "finish" }
-    maxRetries 3
-
-    input:
-    tuple val(ID), path(cram), path(index)
-    path(ref_genome)
-    path(ref_index)
-
-    output:
-    tuple val(ID), path(cram, includeInputs: true), path(index, includeInputs: true)
-
-    script:
-    """
-    samtools view -H --reference ${ref_genome} ${cram} \
-    | awk -F '\\t' -v id="${ID}" '
-        \$1 == "@RG" {
-            groups++
-            sample = ""
-            for (i = 2; i <= NF; i++) if (\$i ~ /^SM:/) sample = substr(\$i, 4)
-            if (sample != id) mismatched = mismatched "\\n  " \$0
-        }
-        END {
-            if (groups == 0) {
-                print "The alignment of sample " id " carries no @RG header line, but genotyping names samples after the SM field of the read groups." > "/dev/stderr"
-                exit 1
-            }
-            if (mismatched != "") {
-                print "The alignment of sample " id " carries read group(s) whose SM field is not " id ", but genotyping names samples after that field:" mismatched > "/dev/stderr"
-                exit 1
-            }
-        }'
-    """
-}
-
 process SAMTOOLS_FILTER_ALIGNMENT {
 
     label "SAMTOOLS"

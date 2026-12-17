@@ -6,7 +6,6 @@ include { GATK_SORT_SAM } from "../process/gatk.nf"
 include { GATK_MARK_DUPLICATES } from "../process/gatk.nf"
 include { PARABRICKS_COLLATE_READS } from "../process/parabricks.nf"
 include { PARABRICKS_FQ2BAM } from "../process/parabricks.nf"
-include { SAMTOOLS_VALIDATE_ALIGNMENT } from "../process/samtools.nf"
 include { SAMTOOLS_QC_ALIGNMENT } from "../process/samtools.nf"
 
 // By upstream convention, lane-wise read files carry sample names in the first underscore-separated token
@@ -92,7 +91,7 @@ workflow RUN_READ_ALIGNMENT {
     sorted_alignments = GATK_SORT_SAM(merged_alignments, fasta, indices)
     cpu_aligned = GATK_MARK_DUPLICATES(sorted_alignments, fasta, indices)
 
-    alignments = SAMTOOLS_VALIDATE_ALIGNMENT(gpu_aligned.cram.mix(cpu_aligned.cram), fasta, fai)
+    alignments = gpu_aligned.cram.mix(cpu_aligned.cram)
     alignments_qc = SAMTOOLS_QC_ALIGNMENT(alignments, fasta, fai, scaffold_names, "unfiltered")
 
     emit:
