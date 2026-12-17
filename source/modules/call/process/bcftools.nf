@@ -118,7 +118,7 @@ process BCFTOOLS_NORMALISE_VCF {
 
     script:
     """
-    bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -d exact -O z -o ${key}.vcf.gz input.vcf.gz
+    bcftools norm --threads ${task.cpus} --fasta-ref ${ref_genome} -O z -o ${key}.vcf.gz input.vcf.gz
     bcftools index --threads ${task.cpus} ${key}.vcf.gz
 
     # See assertion failure message below. All tests are load-bearing. The type
