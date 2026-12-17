@@ -87,13 +87,12 @@ process BCFTOOLS_CONCAT_WINDOWS {
     tuple val(key), path(window_vcfs_in_key)
 
     output:
-    tuple val(key), path("${key}.vcf.gz"), path("${key}.vcf.gz.csi")
+    tuple val(key), path("${key}.vcf.gz")
 
     script:
     """
     key_sorted_windows=\$(echo ${window_vcfs_in_key} | tr ' ' '\n' | sort -t"-" -k2 -n | tr '\n' ' ')
     bcftools concat --threads ${task.cpus} -n -O z -o ${key}.vcf.gz \${key_sorted_windows}
-    bcftools index --threads ${task.cpus} ${key}.vcf.gz
     """
 }
 
@@ -109,7 +108,7 @@ process BCFTOOLS_NORMALISE_VCF {
     maxRetries 1
 
     input:
-    tuple val(key), path("input.vcf.gz"), path("input.vcf.gz.csi")
+    tuple val(key), path("input.vcf.gz")
     path(ref_genome)
     path(ref_index)
 
