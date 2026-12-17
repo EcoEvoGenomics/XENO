@@ -53,9 +53,10 @@ echo "Options: ${options}"
 echo "Config:  ${config}"
 echo ""
 
+run_report="output/$(date +%Y-%m-%d-%H-%M-%S)-run.html"
 nextflow -log ".nextflow/nextflow.log" run "${repo}/source/launcher/main.nf" \
     -config "${config}" \
     -params-file "${options}" \
-    -with-report "output/run.html" \
+    -with-report "${run_report}" \
     -resume \
     --stage "${stage}"
