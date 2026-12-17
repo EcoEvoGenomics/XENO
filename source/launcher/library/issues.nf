@@ -17,22 +17,24 @@ def alignerIssue(value, source) {
     return "${source} gives aligner '${text}', which must be one of ${permittedAligners().join(', ')}."
 }
 
-// bcftools call reads a sex code of 0, 1 or 2 as a literal ploidy instead of looking it up in the ploidy file
-def permittedPloidies() {
-    return ["0", "1", "2"]
+def targetDepthIssue(value, source) {
+    def text = value?.toString()?.trim()
+    if (text ==~ /^[0-9]+$/) { return null }
+    return "${source} gives target depth '${text}', which must be a whole number of 0 or more, where 0 means the alignment is never downsampled."
 }
 
 def sexIssue(value, sexes, source) {
     def text = value?.toString()?.trim()
     if (!text) { return "${source} gives no sex, but the sex codes of the ploidy file are required." }
-    if (permittedPloidies().contains(text)) { return null }
+
+    // bcftools call reads a whole-number sex code as a literal ploidy, ignoring the ploidy file for that sample even where the ploidy file gives that code
+    if (text ==~ /^[0-9]+$/) {
+        return "${source} gives sex '${text}', but a sex must not be a whole number: bcftools call would read it as a literal ploidy and ignore the ploidy file for that sample."
+    }
+
+    // A SEX of * in the ploidy file matches any sex code, so no listed code can be wrong
+    if (sexes.contains("*")) { return null }
     if (sexes.contains(text)) { return null }
     def defined = sexes ? "defines ${sexes.sort().join(', ')}" : "defines no sex"
     return "${source} gives sex '${text}', but the ploidy file ${defined}."
-}
-
-def targetDepthIssue(value, source) {
-    def text = value?.toString()?.trim()
-    if (text ==~ /^[0-9]+$/) { return null }
-    return "${source} gives target depth '${text}', which must be a whole number of 0 or more, where 0 means the alignment is never downsampled."
 }
